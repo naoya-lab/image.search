@@ -40,62 +40,19 @@ function renderParameters(){
 }
 renderParameters();
 
-const phantomSize=168;
-function makePhantom(){
-  const values=new Uint8Array(phantomSize*phantomSize);
-  const weights=new Float32Array(values.length);
-  const noise=new Float32Array(values.length);
-  let seed=120795;
-  function nextRandom(){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296;}
-  for(let y=0;y<phantomSize;y++)for(let x=0;x<phantomSize;x++){
-    const nx=(x-84)/68,ny=(y-84)/74,index=y*phantomSize+x;
-    const radius=nx*nx+ny*ny;
-    if(radius<1){
-      values[index]=radius>.78?1:2;
-      if(((nx+.13)/.11)**2+((ny+.02)/.30)**2<1||((nx-.13)/.11)**2+((ny+.02)/.30)**2<1)values[index]=3;
-      if(((nx-.40)/.12)**2+((ny-.32)/.14)**2<1&&radius<.78){values[index]=1;weights[index]=1;}
-    }
-    noise[index]=(nextRandom()+nextRandom()+nextRandom()-1.5)*2;
-  }
-  return {values,weights,noise};
-}
-const phantom=makePhantom();
-function paint(canvas,settings,metric,model){
-  const ctx=canvas.getContext('2d');
-  const pixels=ctx.createImageData(phantomSize,phantomSize);
-  const voxel=Math.max(1,Math.round((240/settings.fov)*phantomSize/settings.matrix));
-  const noiseAmplitude=metric.signals[0]/metric.snr*.035;
-  const fovScale=settings.fov/240;
-  const chemicalShift=metric.chemicalShift*(phantomSize/settings.matrix);
-  function sample(x,y){
-    const px=Math.round((x-84)*fovScale+84), py=Math.round((y-84)*fovScale+84);
-    if(px<0||px>=phantomSize||py<0||py>=phantomSize)return 0;
-    return phantom.values[py*phantomSize+px];
-  }
-  for(let y=0;y<phantomSize;y++)for(let x=0;x<phantomSize;x++){
-    const index=y*phantomSize+x;
-    const sx=Math.floor(x/voxel)*voxel, sy=Math.floor(y/voxel)*voxel;
-    const tissue=sample(sx,sy);
-    const folded=settings.fov<205?sample(sx,(sy+Math.round(phantomSize/2))%phantomSize):0;
-    let value=metric.signals[tissue-1]||0;
-    if(phantom.weights[index]&&settings.slice>3){
-      const fraction=Math.min(.75,(settings.slice-3)/10);
-      value=value*(1-fraction)+metric.signals[1]*fraction;
-    }
-    if(folded&&value===0)value=(metric.signals[folded-1]||0)*.65;
-    const shifted=sample(sx-chemicalShift,sy);
-    // A small peripheral fat boundary depicts the direction of chemical shift.
-    if(shifted===1&&tissue===0)value+=metric.signals[0]*.35;
-    if(model==='FSE'&&settings.etl>8){
-      const neighbor=sample(sx,sy+Math.round((settings.etl-8)/4));
-      value=.78*value+.22*(metric.signals[neighbor-1]||0);
-    }
-    const brightness=Math.max(0,Math.min(255,12+(value+phantom.noise[index]*noiseAmplitude)*330));
-    const i=index*4;
-    pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=brightness;
-    pixels.data[i+3]=255;
-  }
-  ctx.putImageData(pixels,0,0);
+const phantomSize=consoleModel.size;
+function renderLearningPair(canvases,reference,after,entry,current){
+  const sequence=entry.model==='GRE'?'SPGR':entry.model;
+  const config=p=>({...consoleModel.defaults,...p,sequence,freqMatrix:p.matrix,phaseMatrix:p.matrix,
+    phantom:entry.key==='slice'?'uniform':'head'});
+  const left=config(reference),right=config(after);
+  mriRenderClient.frame(left,JSON.stringify(left),(error,first)=>{
+    if(error||!current())return;
+    mriRenderClient.frame(right,JSON.stringify(right),(error2,second)=>{
+      if(error2||!current())return;
+      consoleModel.paint(canvases[0],first,.78);consoleModel.paint(canvases[1],second,.78);
+    });
+  });
 }
 const modelNotes={
   SE:'2D SEの理想90°/180°、単一成分の飽和回復モデル。時間はTR×位相ライン数×NEXの近似。',
@@ -134,6 +91,10 @@ function showParameter(name){
   addNode(conditions,'p','仮想組織の順序は A・B・液体です。コントラストは |S_A−S_B|。ノイズ近似は受信帯域、加速、NEX、ボクセル体積に連動します。');
   addNode(root,'p','同一コイル・再構成、正方形FOV、白色ノイズ、g=1を仮定。SNRは組織A、CNRは組織AとBの差。実機の撮像時間とSARは装置で確認してください。');
   const base=mriModels.settings(entry.model);
+  const fieldLabel=addNode(root,'label','磁場強度 ');
+  const field=addNode(fieldLabel,'select');
+  for(const value of [1.5,3])field.add(new Option(value+' T',String(value)));
+  addNode(root,'a','組織定数・撮像方式・ROIを比較','app-link').href='./console.html#lab';
   const inputLabel=addNode(root,'label',name+' ');inputLabel.htmlFor='parameterValue';
   const output=addNode(inputLabel,'output');output.htmlFor='parameterValue';
   const range=addNode(root,'input');range.type='range';range.id='parameterValue';
@@ -153,21 +114,33 @@ function showParameter(name){
     アーチファクト:m=>entry.key==='bw'?format(m.chemicalShift)+' px（化学シフト近似）':'条件依存。上の解説を参照。'};
   const outputs=Object.entries(rows).map(([label,formatMetric])=>{
     const item=addNode(metricsList,'div','', 'metric');
-    addNode(item,'dt',label);return [addNode(item,'dd'),formatMetric];
+    addNode(item,'dt',label);return [addNode(item,'dd'),formatMetric,label];
   });
-  const initial=mriModels.metrics(entry.model,base);
-  paint(canvases[0],base,initial,entry.model);
+
+  const validation=addNode(root,'p','');validation.setAttribute('role','status');
+  let renderId=0;
   function update(){
+    base.field=Number(field.value);
+    const initial=mriModels.metrics(entry.model,base);
+    const id=++renderId;
     const value=Number(range.value), next={...base,[entry.key]:value};
     output.value=value+' '+entry.unit;
+    const error=mriModels.validate(entry.model,next);
+    validation.textContent=error;
+    if(error){
+      for(const [field] of outputs)field.textContent='—';
+      for(const canvas of canvases)canvas.getContext('2d').clearRect(0,0,phantomSize,phantomSize);
+      return;
+    }
     const result=mriModels.metrics(entry.model,next);
-    paint(canvases[1],next,result,entry.model);
-    for(const [field,display] of outputs){
+    renderLearningPair(canvases,base,next,entry,()=>id===renderId&&canvases[0].isConnected);
+    for(const [field,display,key] of outputs){
       const before=display(initial), after=display(result);
-      field.textContent=before===after?before:before+' → '+after;
+      const percentKey={SNR:'snr',CNR:'cnr',撮像時間:'scanSeconds'}[key];
+      field.textContent=(before===after?before:before+' → '+after)+(percentKey?'（'+mriModels.percent(result[percentKey],initial[percentKey])+'）':'');
     }
   }
-  range.oninput=update;update();
+  range.oninput=update;field.onchange=update;update();
   addNode(root,'h3','参考文献');
   const subject={tr:'SE',te:'SE',ti:'IR',flip:'SPGR',etl:'FSE',r:'パラレルイメージング',b:'DWI'}[entry.key];
   for(const source of mriTerms.entries[subject]?.sources||[mriTerms.basics]){

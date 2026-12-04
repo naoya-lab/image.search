@@ -87,3 +87,5 @@ button,summary{cursor:pointer}
 .photo-fields summary{min-height:44px}
 .facility-editor{background:#f6f9fd;border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:0 0 14px}
 .workflow .facility-editor>summary{font-size:16px}
+.app-version{display:flex;flex-wrap:wrap;align-items:center;gap:8px;max-width:1000px;margin:16px auto;padding:8px 12px;font-size:13px;color:#314962}
+.app-version button{min-height:44px;padding:6px 10px}

@@ -55,6 +55,12 @@
 <span class="label">撮像プロトコル</span><div id="sequenceList"></div><button class="secondary" type="button" id="addSequence">＋ シーケンスを追加</button>
 <label class="label" for="pExplanation">プロトコルの説明</label><textarea id="pExplanation" maxlength="4000" placeholder="各シーケンスを撮る理由や、画像の特徴などを入力"></textarea><label class="label" for="pDetails">補足メモ（手入力できます）</label><textarea id="pDetails" placeholder="施設内で必要な補足があれば入力。画像読み取り結果を反映した後も編集できます。"></textarea><details class="settings"><summary>参考画像を登録（任意）</summary><label class="label">参考画像</label><div id="referenceImageList"></div><button class="secondary" type="button" id="addReferenceImage">＋ 画像を追加</button><p class="micro">画像ごとにタイトル、出典URL、画像URL、匿名化済みの院内画像を登録できます。院内画像はこの端末内だけに保存され、端末間同期やJSONバックアップには含まれません。PACSで匿名化し、施設の利用承認を確認してください。</p><label class="label" for="pLiteratureTitle">参考文献タイトル</label><input class="field" id="pLiteratureTitle" maxlength="240" placeholder="病名・撮像法に関する論文名やガイドライン"><label class="label" for="pLiteratureUrl">参考文献URL</label><input class="field" id="pLiteratureUrl" type="url" placeholder="https://…"><p class="micro">参考画像の出典と、病名・撮像法の文献は分けて登録できます。</p></details>
 <div class="actions"><button class="primary" type="submit" id="saveProtocol">プロトコルを保存</button><button class="secondary hidden" type="button" id="cancelEdit">編集をやめる</button><button class="secondary" type="button" id="exportBtn">登録内容をJSONで書き出す</button><button class="secondary" type="button" id="importBtn">バックアップを読み込む</button><button class="danger" type="button" id="deleteAllBtn">全登録を削除</button><input id="backupInput" type="file" accept="application/json"></div></form></details>
+<details><summary>画像を含む完全バックアップ</summary>
+<p class="micro">施設プロトコル、参考画像、下書き、設定、お気に入りを端末に書き出します。施設内の保存場所に保管してください。</p>
+<button id="completeExport" class="secondary" type="button">完全バックアップを保存</button>
+<button id="completeImport" class="secondary" type="button">完全バックアップを復元</button>
+<input id="completeBackupFile" type="file" accept=".json,application/json" hidden>
+<p id="completeBackupStatus" role="status"></p></details>
 <label class="label" for="facilityQuery">登録済みプロトコルを絞り込む</label><input class="field" id="facilityQuery" type="search" placeholder="検査目的、部位、診療科、シーケンス"><p class="sub" id="facilitySearchCount" role="status"></p><div class="protocol-list" id="protocolList"></div></article></section>
 <footer class="footer"><span>参考情報の整理用プロトタイプです。診断・検査適応・撮像条件の確定には使用できません。</span><span>データ保存先：このブラウザーのローカルストレージ</span></footer>
 <datalist id="referenceSequences"></datalist>
@@ -69,5 +75,9 @@
 <script src="./library.js"></script>
 <script src="./protocol-data.js"></script>
 <script src="./workflow.js"></script>
+<script src="./backup.js"></script>
+<script src="./backup-ui.js"></script>
+<script src="./app-release.js"></script>
+<script src="./pwa-ui.js"></script>
 </body>
 </html>

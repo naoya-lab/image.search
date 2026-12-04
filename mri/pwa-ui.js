@@ -1,0 +1,53 @@
+'use strict';
+
+(() => {
+  const row=document.createElement('aside');
+  row.className='app-version';
+  const label=document.createElement('span');
+  const button=document.createElement('button');
+  button.type='button';button.textContent='アプリを更新';
+  const status=document.createElement('span');status.setAttribute('role','status');
+  label.textContent='MRI Assist '+mriRelease.version+' · OCR、Gemini、外部文献はオンライン接続が必要です。';
+  row.append(label,button,status);
+  const footer=document.querySelector('footer');
+  if(footer)footer.append(row);else document.body.append(row);
+  if(!('serviceWorker' in navigator)||location.protocol==='file:'){
+    button.disabled=true;
+    status.textContent='この環境ではオフライン更新を利用できません。';
+    return;
+  }
+  let activating=false;
+  const previousController=navigator.serviceWorker.controller;
+  const registration=navigator.serviceWorker.register('./app-worker.js',{scope:'./',updateViaCache:'none'});
+  registration.catch(()=>{status.textContent='オフライン機能を準備できませんでした。';});
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(activating||previousController)location.reload();
+  });
+  function waitForInstall(worker){
+    if(!worker||['installed','activated','redundant'].includes(worker.state))return Promise.resolve();
+    return new Promise((resolve,reject)=>{
+      const timer=setTimeout(()=>{worker.removeEventListener('statechange',check);reject(Error('更新の取得に時間がかかっています。'));},20000);
+      function check(){
+        if(!['installed','activated','redundant'].includes(worker.state))return;
+        clearTimeout(timer);worker.removeEventListener('statechange',check);resolve();
+      }
+      worker.addEventListener('statechange',check);
+    });
+  }
+  button.onclick=async()=>{
+    button.disabled=true;status.textContent='更新を確認しています…';
+    try{
+      const reg=await registration;
+      if(!reg.waiting)await reg.update();
+      const installing=reg.installing;
+      await waitForInstall(installing);
+      if(installing?.state==='redundant'&&!reg.waiting)throw Error('配信ファイルの整合性を確認できませんでした。');
+      if(reg.waiting){
+        activating=true;
+        reg.waiting.postMessage({type:'MRI_ACTIVATE_UPDATE'});
+        status.textContent='新しいバージョンを開いています…';
+      }else status.textContent=reg.active?'表示中のバージョンは最新です。':'キャッシュを準備しています。';
+    }catch(error){status.textContent='更新できませんでした。オンライン接続を確認してください。';}
+    finally{if(!activating)button.disabled=false;}
+  };
+})();

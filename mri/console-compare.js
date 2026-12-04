@@ -2,12 +2,13 @@
 
 const consoleCompare = (() => {
   const M=consoleModel;
-  let values={...M.defaults};
+  let changed={};
   let pinned=null;
   let mode='single';
   let grayscale='common';
   let userPhantom=null;
   const examples={};
+  let selectedSequence=null;
   const n=(...args)=>consoleNode(...args);
   const print=value=>value==null?'条件依存':Number(value.toPrecision(3)).toLocaleString('ja');
   function baseline(key){
@@ -50,9 +51,10 @@ const consoleCompare = (() => {
     });
     return input;
   }
-  function mount(target,key) {
+  function mount(target,key,series) {
     const initial=baseline(key);
-    const selected=keysFor(key);
+    if(key==='lab')mode='multi';
+    const selected=key==='lab'?['freqMatrix','phaseMatrix','partial','filterK']:keysFor(key);
     if(!selected.length){
       if(!Object.hasOwn(M.localExamples,key))return false;
       const config=M.localExamples[key];
@@ -69,6 +71,7 @@ const consoleCompare = (() => {
       return true;
     }
 
+    let singleKey=selected[0];
     const root=n(target,'section');
     root.className='console-comparison';
     function render(){
@@ -93,75 +96,158 @@ const consoleCompare = (() => {
       n(assumptions,'p','逐次2D直交型のスピンエコーを例に、S = ρ(1−exp(−TR/T1)) exp(−TE/T2) exp(−b·ADC)。T1・T2・TR・TEはms、bはs/mm²、ADCはmm²/sです。');
       n(assumptions,'p','画素幅 = 各軸FOV / 取得マトリクス。相対SNR ∝ 信号 × ボクセル体積 × √NEX / (√BW·g√R)。帯域幅はHz/pixel、g=1は非加速時。組織AのSNRとA–BのCNRを仮想ノイズで比較。コイル、再構成、校正を固定した近似です。');
       n(assumptions,'p','単一断面のSE収集時間 = TR × ceil(位相ライン数 × オーバーサンプリング倍率 / R) × NEX。位相折返し抑制の例では2倍の位相ラインを取得し、元の範囲だけを表示。固定NEX、校正ライン・準備・待ち時間なし。多断面、拡散EPI、同期、実機の時間は条件依存です。');
+      n(assumptions,'p','Partial Fourierは位相方向の非対称マスクとゼロ充填再構成。実機のhomodyneやPOCSは再現しません。加速はライン数・g-factorの統計モデルで、コイル別の展開処理は計算しません。');
+      n(assumptions,'p','DWI：同じADCでも長いT2の組織は明るくなり得ます。b=0とb>0を比べ、同一TEなら ADC = −ln(Sb/S₀)/b。脂肪を抑えるチェックは理想抑制、絶対値チェックは複素ノイズ由来のノイズ床の模型です。');
       n(assumptions,'p','灰色の見た目に加えるノイズは同じピクセル位置の固定乱数を使用。呼吸ゴースト・飽和帯・脂肪抑制は定性的な例で、定量指標の計算には含めません。');
-      const compareStart=mode==='single'?initial:M.defaults;
-      const working=mode==='single'?{...initial,...Object.fromEntries(selected.map(k=>[k,values[k]]))}:{...values};
-      working.phantom=userPhantom||(mode==='single'?initial.phantom:working.phantom);
-      if(key==='b')working.sequence='DWI';
-      let phantom=working.phantom;
-      let afterFrame,afterSignature,beforeFrame,beforeSignature,animation=0;
-      let windows=[1,1];
+      const sequence=key==='b'?'DWI':selectedSequence||series||initial.sequence;
+      const preset=mriModels.settings(sequence);
+      const compareStart={...initial,...Object.fromEntries(['tr','te','ti','flip','etl'].map(k=>[k,preset[k]])),sequence};
+      n(assumptions,'p',sequence+' · '+mriModels.sequenceNotes[sequence]+' 入力範囲は教育用で、磁場切替は化学シフトにのみ適用し、組織定数は手動入力です。');
+      const variableKeys=mode==='single'?[singleKey]:Object.keys(M.controls);
+      const overrides=Object.fromEntries(variableKeys.filter(k=>Object.hasOwn(changed,k)).map(k=>[k,changed[k]]));
+      const working=mode==='single'&&pinned?{...pinned,...overrides,sequence}:{...compareStart,...overrides};
+      let phantom=userPhantom||working.phantom;
+      working.phantom=phantom;
+      let windows=[1,1],animation=0,renderId=0;
+      let shape='circle',activeRoi='A',roiEnabled=false,zoom=1;
+      const rois={A:{x:.42,y:.43,radius:.035},B:{x:.64,y:.60,radius:.035}};
+      const validation=n(root,'p');validation.setAttribute('role','status');
+      const changes=n(root,'p');
+      const roiResults=n(root,'div');
+      const roiOptions=n(root,'div');roiOptions.className='console-options';
+      let displayed=[];
+      function annotate(){
+        if(!displayed.length)return;
+        roiResults.replaceChildren();
+        for(const [index,canvas] of [left,right].entries()){
+          const white=index===0||grayscale==='common'?windows[0]:windows[1];
+          M.paint(canvas,displayed[index],white);
+          if(!roiEnabled)continue;
+          const ctx=canvas.getContext('2d');
+          for(const [id,roi] of Object.entries(rois)){
+            ctx.strokeStyle=id==='A'?'#7df5ff':'#ffc460';ctx.lineWidth=2;ctx.beginPath();
+            if(shape==='circle')ctx.arc(roi.x*M.size,roi.y*M.size,roi.radius*M.size,0,2*Math.PI);
+            else ctx.rect((roi.x-roi.radius)*M.size,(roi.y-roi.radius)*M.size,roi.radius*2*M.size,roi.radius*2*M.size);
+            ctx.stroke();
+          }
+          const result=mriRoi.summarize(displayed[index],M.size,{...rois.A,shape},{...rois.B,shape});
+          n(roiResults,'p',(index?'変更後':'基準')+' ROI測定 · A Mean '+print(result.first.mean)+' / SD '+print(result.first.sd)+
+            ' · B Mean '+print(result.second.mean)+' / SD '+print(result.second.sd)+' · SNR '+print(result.snr)+' · CNR '+print(result.cnr));
+        }
+        if(roiEnabled)n(roiResults,'p','同じ位置のROIを同期。模式画像のSNRはAのMean/SD、CNRはAとBの平均差/プールSD。実機性能評価には使えません。階調適用前の画素から測定します。');
+      }
+      for(const canvas of [left,right])canvas.addEventListener('pointerdown',event=>{
+        if(!roiEnabled)return;
+        const rect=canvas.getBoundingClientRect();
+        rois[activeRoi].x=(event.clientX-rect.left)/rect.width;
+        rois[activeRoi].y=(event.clientY-rect.top)/rect.height;
+        annotate();
+      });
+      addControl(roiOptions,'roi',['同期ROIを表示',true],false,value=>{roiEnabled=value;annotate();});
+      addControl(roiOptions,'roi-shape',['ROI形状',[['circle','円形'],['rectangle','矩形']]],shape,value=>{shape=value;annotate();});
+      addControl(roiOptions,'roi-target',['移動するROI',['A','B']],activeRoi,value=>{activeRoi=value;});
+      addControl(roiOptions,'roi-size',['ROI半径（画面幅比）',.015,.18,.005],.035,value=>{rois[activeRoi].radius=value;annotate();});
       function draw(){
+        const id=++renderId;
         const before=pinned||{...compareStart,phantom};
-        const lhs=JSON.stringify(before),rhs=JSON.stringify(working);
-        if(lhs!==beforeSignature){beforeFrame=M.frame(before);beforeSignature=lhs;}
-        if(rhs!==afterSignature){afterFrame=M.frame(working);afterSignature=rhs;}
-        M.paint(left,beforeFrame,windows[0]);M.paint(right,afterFrame,grayscale==='common'?windows[0]:windows[1]);
+        const after={...working};
+        const error=M.validate(before)||M.validate(after);
+        const mismatch=before.sequence!==after.sequence||before.phantom!==after.phantom||before.field!==after.field;
+        validation.textContent=error||(mismatch?'基準と変更後で撮像方式・ファントム・磁場強度のいずれかが異なります。':'');
+        metrics.replaceChildren();
+        if(error){
+          displayed=[];roiResults.replaceChildren();
+          for(const canvas of [left,right])canvas.getContext('2d').clearRect(0,0,M.size,M.size);
+          return;
+        }
+        mriRenderClient.frame(before,JSON.stringify(before),(err,first)=>{
+          if(id!==renderId||!root.contains(left)||!root.isConnected)return;
+          if(err){validation.textContent=err;return;}
+          mriRenderClient.frame(after,JSON.stringify(after),(err2,second)=>{
+            if(id!==renderId||!root.contains(left)||!root.isConnected)return;
+            if(err2){validation.textContent=err2;return;}
+            displayed=[first,second];annotate();
+          });
+        });
         const phantomNames={head:'頭部',abdomen:'腹部',uniform:'均一'};
-        left.nextElementSibling.textContent='基準 · '+phantomNames[before.phantom]+' '+before.plane;
-        right.nextElementSibling.textContent='変更後 · '+phantomNames[working.phantom]+' '+working.plane;
+        left.nextElementSibling.textContent='基準 · '+before.sequence+' · '+phantomNames[before.phantom]+' '+before.plane;
+        right.nextElementSibling.textContent='変更後 · '+after.sequence+' · '+phantomNames[after.phantom]+' '+after.plane;
         const gInput=adjustments.querySelector('[data-control="g"]');
         const adcInput=adjustments.querySelector('[data-control="adc"]');
-        if(gInput)gInput.disabled=working.r===1;
-        if(adcInput)adcInput.disabled=working.b===0;
-        const old=M.derived(before),now=M.derived(working);
+        if(gInput)gInput.disabled=after.r===1;
+        if(adcInput)adcInput.disabled=after.sequence!=='DWI'||after.b===0;
+        const old=M.derived(before),now=M.derived(after);
         const both=(a,b,suffix)=>print(a)+' → '+print(b)+suffix;
+        const relative=(a,b,suffix)=>both(a,b,suffix)+'（'+mriModels.percent(b,a)+'）';
         const entries=[
-          ['相対SNR（A）',both(old.snr,now.snr,'')],['相対CNR（A–B）',both(old.cnr,now.cnr,'')],
+          ['理論SNR（A）',relative(old.snr,now.snr,'')],['理論CNR（A–B）',relative(old.cnr,now.cnr,'')],
           ['周波数方向の画素幅',both(old.dx,now.dx,' mm')],['位相方向の画素幅',both(old.dy,now.dy,' mm')],
-          ['断面方向の厚さ',both(before.slice,working.slice,' mm')],
-          ['単一断面SEの収集時間',old.seconds==null||now.seconds==null?'拡散系列の収集時間は条件依存':both(old.seconds,now.seconds,' 秒')],
-          ['化学シフト（1.5 T、約220 Hz）',both(old.shift,now.shift,' px')],
+          ['断面方向の厚さ',both(before.slice,after.slice,' mm')],
+          ['収集時間の近似',relative(old.seconds,now.seconds,' 秒')],
+          ['化学シフトの周波数差',both(old.chemicalHz,now.chemicalHz,' Hz')],
+          ['化学シフトの変位',both(old.shift,now.shift,' px')],
           ['位相FOV / 折返し周期',print(now.phaseFov)+' / '+print(now.phasePeriod)+' mm'],
+          ['収集位相ライン数',both(old.acquired,now.acquired,'')],
           ['断面スタック範囲',print(now.stack)+' mm（処方の模式値）']
         ];
-        metrics.replaceChildren();
-        for(const [label,value] of entries){
-          const box=n(metrics,'div');
-          n(box,'dt',label);n(box,'dd',value);
+        if(after.sequence==='DWI'){
+          const b0=M.derived({...after,b:0}).signals[0];
+          const signal=now.signals[0];
+          const adc=after.b>0&&signal>0&&b0>0?-Math.log(signal/b0)/after.b:null;
+          entries.push(['理論ADC（組織A、同一TE）',print(adc)+(adc===null?'':' mm²/s')]);
         }
+        for(const [label,value] of entries){
+          const box=n(metrics,'div');n(box,'dt',label);n(box,'dd',value);
+        }
+        changes.textContent=mode==='multi'?'有効な変更 · '+(Object.keys(M.controls).filter(k=>before[k]!==after[k]).map(k=>M.controls[k][0]+': '+before[k]+' → '+after[k]).join('、')||'なし'):'';
         geometry.replaceChildren();
         if(['slice','spacing','slices','coverage'].includes(key)||mode==='multi'){
           n(geometry,'p','断面方向の模式図。青は取得する厚さ、空白は断面間のギャップ。');
           const strip=n(geometry,'div');strip.className='console-stack';
           strip.setAttribute('role','img');
-          strip.setAttribute('aria-label',working.slices+'枚、各断面厚 '+working.slice+' mm');
-          const scale=100/Math.max(now.stack,key==='coverage'?working.coverage:now.stack);
-          for(let i=0;i<working.slices;i++){
-            const section=n(strip,'span');section.style.flexBasis=(working.slice*scale)+'%';
-            if(i<working.slices-1)section.style.marginRight=working.spacing*scale+'%';
+          strip.setAttribute('aria-label',after.slices+'枚、各断面厚 '+after.slice+' mm');
+          const scale=100/Math.max(now.stack,key==='coverage'?after.coverage:now.stack);
+          for(let i=0;i<after.slices;i++){
+            const section=n(strip,'span');section.style.flexBasis=(after.slice*scale)+'%';
+            if(i<after.slices-1)section.style.marginRight=after.spacing*scale+'%';
           }
-          if(key==='coverage')n(geometry,'p','位置決め範囲の表示例 '+working.coverage+' mm。スタックの枚数・厚さ・間隔を自動調整する機能は装置依存です。');
         }
       }
       function queue(){
         cancelAnimationFrame(animation);
         animation=requestAnimationFrame(()=>{if(root.contains(left)&&root.isConnected)draw();});
       }
-      const activeKeys=mode==='single'?selected:Object.keys(M.controls);
+      const applies=k=>k==='ti'?mriModels.inversion(sequence):
+        k==='etl'?sequence==='FSE':k==='inflow'?sequence==='TOF':
+        ['flip','t2star'].includes(k)?['SPGR','TOF'].includes(sequence):
+        ['b','adc'].includes(k)?sequence==='DWI':k!=='sequence';
+      const activeKeys=(mode==='single'?[singleKey]:Object.keys(M.controls)).filter(applies);
+
       const primary=n(adjustments,'div');
+      if(mode==='single'&&selected.length>1)addControl(primary,'single-variable',
+        ['変更する入力',selected.map(k=>[k,M.controls[k][0]])],singleKey,value=>{singleKey=value;render();});
       const more=n(adjustments,'details');
       n(more,'summary','組み合わせる項目');
       more.hidden=mode==='single';
       for(const control of activeKeys){
         const box=selected.includes(control)?primary:more;
         addControl(box,control,M.controls[control],working[control],value=>{
-          values[control]=value;working[control]=value;queue();
+          changed[control]=value;working[control]=value;queue();
         });
       }
+      if(key!=='b')addControl(options,'sequence',M.controls.sequence,sequence,value=>{
+        selectedSequence=value;
+        for(const k of ['tr','te','ti','flip','etl'])delete changed[k];
+        render();
+      });
+      addControl(options,'zoom',['表示拡大（取得分解能は同じ）',[1,1.5,2]],zoom,value=>{
+        zoom=value;
+        comparison.classList.toggle('console-zoom',zoom>1);
+        comparison.style.setProperty('--zoom',zoom);
+      });
       addControl(options,'mode',['変更モード',[['single','単一項目'],['multi','複数項目']]],mode,value=>{mode=value;render();});
       addControl(options,'phantom',['ファントム',[['head','頭部'],['abdomen','腹部'],['uniform','均一ファントム']]],phantom,value=>{
-        phantom=value;userPhantom=value;values.phantom=value;working.phantom=value;queue();
+        phantom=value;userPhantom=value;working.phantom=value;queue();
       });
       addControl(options,'window-mode',['表示階調',[['common','共通'],['individual','個別']]],grayscale,value=>{grayscale=value;render();});
       addControl(options,'left-window',[grayscale==='common'?'共通の白レベル':'基準の白レベル',.15,1.5,.05],1,value=>{windows[0]=value;queue();});
@@ -170,7 +256,7 @@ const consoleCompare = (() => {
       pin.type='button';pin.setAttribute('aria-pressed',String(Boolean(pinned)));
       pin.onclick=()=>{pinned=pinned?null:{...working};render();};
       const reset=n(options,'button','初期設定に戻す');reset.type='button';
-      reset.onclick=()=>{values={...M.defaults};pinned=null;grayscale='common';mode='single';userPhantom=null;render();};
+      reset.onclick=()=>{changed={};pinned=null;grayscale='common';mode='single';userPhantom=null;selectedSequence=null;render();};
       draw();
     }
     render();

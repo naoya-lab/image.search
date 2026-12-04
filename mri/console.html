@@ -12,22 +12,34 @@
 <body>
 <main class="learn-shell console-shell">
 <nav class="app-nav" aria-label="画面移動">
-<a href="./index.html">⌂ ホーム</a><a href="./index.html#settings">施設プロトコル</a><a href="./learning.html#terms">MRI用語辞典</a>
+<a href="./index.html">⌂ ホーム</a><a href="./index.html#settings">施設プロトコル</a><a href="./learning.html#terms">MRI用語辞典</a> <a href="#lab">学習ラボ</a>
 </nav>
 <h1>装置コンソール</h1>
 <p>教育用の模式表示です。診断、装置操作、撮像条件の推奨には使用しないでください。</p>
 <nav id="console-tabs" class="console-tabs" aria-label="装置のカテゴリ"></nav>
+<div id="console-find" class="console-options">
+<label>全項目を検索 <input id="console-query" type="search" placeholder="例：FOV、位相、NEX"></label>
+<label>適用する撮像方式 <select id="console-series"><option value="">すべて</option></select></label>
+<label>表示 <select id="console-saved"><option value="">すべて</option><option value="favorites">お気に入り</option><option value="recent">最近閲覧</option></select></label>
+</div>
 <section id="console-list" class="console-list" aria-labelledby="console-category"><h2 id="console-category"></h2><div id="console-items" class="console-items"></div></section>
 <section id="console-detail" hidden></section>
 </main>
+<script src="./library.js"></script>
 <script src="./console-catalog.js"></script>
 <script src="./term-catalog.js"></script>
 <script src="./term-data.js"></script>
 <script src="./console-data.js"></script>
 <script src="./models.js"></script>
+<script src="./kspace.js"></script>
 <script src="./console-model.js"></script>
+<script src="./render-client.js"></script>
+<script src="./roi.js"></script>
 <script src="./console-compare.js"></script>
 <script src="./figures.js"></script>
+<script src="./lab.js"></script>
 <script src="./console.js"></script>
+<script src="./app-release.js"></script>
+<script src="./pwa-ui.js"></script>
 </body>
 </html>

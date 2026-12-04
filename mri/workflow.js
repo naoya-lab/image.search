@@ -216,7 +216,7 @@ function renderRoute(){
   if (view !== 'settings') { stopProtocolCamera(); stopReferenceCamera(); }
   if (!$('libraryPanel').hidden) {
     $('libraryTitle').textContent = view === 'favorites' ? 'お気に入り' : '最近閲覧した項目';
-    const links = mriLibrary.get(view).filter(item => /^\.\/(?:index|learning|protocol-guide(?:-v2)?)\.html#/.test(item.url));
+    const links = mriLibrary.get(view).filter(item => /^\.\/(?:index|learning|console|protocol-guide(?:-v2)?)\.html#/.test(item.url));
     $('libraryItems').replaceChildren();
     if (!links.length) $('libraryItems').textContent = '表示する項目がありません。';
     for (const item of links) {
@@ -355,9 +355,3 @@ restoreRequestSession();
 window.addEventListener('hashchange',renderRoute);
 window.addEventListener('popstate',renderRoute);
 renderRoute();
-
-if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-  navigator.serviceWorker.register('./app-worker.js',{scope:'./'}).catch(() => {
-    // The online workflow remains usable if installation is unavailable.
-  });
-}

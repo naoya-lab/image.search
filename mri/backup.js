@@ -1,0 +1,115 @@
+'use strict';
+
+const mriBackup = (() => {
+  const keys=['protocols.v1','protocolDraft.v1','workerUrl.v1','slideDataVersion.v1','library.v1'];
+  const prefix='imagingAssistMRI.';
+  const format='mri-assist-complete';
+  const version=1;
+  const imageTypes=new Set(['image/jpeg','image/png','image/webp','image/gif','image/avif']);
+  const isObject=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
+  function visitReferences(value,visit){
+    if(Array.isArray(value)){value.forEach(item=>visitReferences(item,visit));return;}
+    if(!isObject(value))return;
+    for(const key of Object.keys(value)){
+      if(key==='localImageId'&&value[key])value[key]=visit(value[key]);
+      else if(['localImageIds','draftImageIds'].includes(key)){
+        if(!Array.isArray(value[key]))throw Error('画像参照の形式が不正です。');
+        value[key]=value[key].map(visit);
+      }else if(key==='photoDetails'){
+        if(!Array.isArray(value[key]))throw Error('画像説明の形式が不正です。');
+        for(const detail of value[key]){if(!isObject(detail))throw Error('画像説明の形式が不正です。');if(detail.id)detail.id=visit(detail.id);}
+      }else visitReferences(value[key],visit);
+    }
+  }
+  function validate(backup){
+    if(!isObject(backup)||backup.format!==format||backup.version!==version||!isObject(backup.storage)||!Array.isArray(backup.images))throw Error('完全バックアップ v1 の形式が必要です。');
+    if(keys.some(key=>!Object.hasOwn(backup.storage,key)))throw Error('保存項目が不足しています。');
+    const storage={};
+    for(const key of keys){
+      const value=backup.storage[key];
+      if(value===null){storage[key]=null;continue;}
+      if(typeof value!=='string')throw Error('保存項目の形式が不正です。');
+      if(key==='workerUrl.v1'){
+        const url=new URL(value);
+        if(!['http:','https:'].includes(url.protocol)||url.username||url.password)throw Error('Worker URLが不正です。');
+        storage[key]=url.origin;
+      }else if(key==='slideDataVersion.v1'){
+        if(!/^\d+$/.test(value))throw Error('初期プロトコルのバージョンが不正です。');
+        storage[key]=value;
+      }else storage[key]=JSON.parse(value);
+    }
+    const protocols=storage['protocols.v1'],draft=storage['protocolDraft.v1'],library=storage['library.v1'];
+    if(protocols!==null&&(!Array.isArray(protocols)||protocols.some(p=>!isObject(p)||typeof (p.purpose||p.name)!=='string'||typeof p.region!=='string'||(p.sequences!=null&&(!Array.isArray(p.sequences)||p.sequences.some(x=>typeof x!=='string'))))))throw Error('施設プロトコルの形式が不正です。');
+    if(draft!==null&&(!isObject(draft)||(draft.referenceImages!=null&&!Array.isArray(draft.referenceImages))))throw Error('下書きの形式が不正です。');
+    if(library!==null&&(!isObject(library)||['favorites','recent'].some(key=>library[key]!==undefined&&(!Array.isArray(library[key])||library[key].some(x=>!isObject(x)||typeof x.label!=='string'||typeof x.url!=='string'||!/^\.\/(?:index|console|learning|protocol-guide(?:-v2)?)\.html#/.test(x.url))))))throw Error('お気に入り・履歴の形式が不正です。');
+    const images=new Map();
+    for(const image of backup.images){
+      if(!isObject(image)||typeof image.id!=='string'||!image.id||images.has(image.id)||!imageTypes.has(image.type)||typeof image.data!=='string'||!image.data||image.data.length>30_000_000)throw Error('画像の形式・容量・IDが不正です。');
+      const bytes=atob(image.data);
+      const signatures={
+        'image/jpeg':()=>bytes.startsWith('\xff\xd8\xff'),
+        'image/png':()=>bytes.startsWith('\x89PNG\r\n\x1a\n'),
+        'image/webp':()=>bytes.startsWith('RIFF')&&bytes.slice(8,12)==='WEBP',
+        'image/gif':()=>/^GIF8[79]a/.test(bytes),
+        'image/avif':()=>bytes.slice(4,12)==='ftypavif'
+      };
+      if(!signatures[image.type]())throw Error('画像形式がファイルの内容と一致しません。');
+      images.set(image.id,new Blob([Uint8Array.from(bytes,c=>c.charCodeAt(0))],{type:image.type}));
+    }
+    for(const value of [protocols,draft])visitReferences(value,id=>{
+      if(typeof id!=='string'||!images.has(id))throw Error('参照先の画像が見つかりません。');
+      return id;
+    });
+    return {storage,images};
+  }
+  function transaction(db,mode,run){
+    return new Promise((resolve,reject)=>{
+      const tx=db.transaction('images',mode);
+      const result=run(tx.objectStore('images'));
+      tx.oncomplete=()=>resolve(result?.result);
+      tx.onabort=()=>reject(tx.error||Error('画像保存処理が中断されました。'));
+    });
+  }
+  function readBase64(blob){
+    return new Promise((resolve,reject)=>{
+      const reader=new FileReader();
+      reader.onload=()=>resolve(String(reader.result).split(',')[1]);
+      reader.onerror=()=>reject(reader.error);
+      reader.readAsDataURL(blob);
+    });
+  }
+  async function create(db,local=localStorage){
+    const storage=Object.fromEntries(keys.map(key=>[key,local.getItem(prefix+key)]));
+    const records=await transaction(db,'readonly',store=>store.getAll());
+    const images=await Promise.all(records.map(async entry=>({id:entry.id,type:entry.blob.type,data:await readBase64(entry.blob)})));
+    const result={format,version,storage,images};validate(result);
+    return result;
+  }
+  async function restore(db,backup,local=localStorage,id=()=>crypto.randomUUID()){
+    const {storage,images}=validate(backup);
+    const previous=Object.fromEntries(keys.map(key=>[key,local.getItem(prefix+key)]));
+    const ids=new Map([...images.keys()].map(old=>[old,id()]));
+    if(new Set(ids.values()).size!==ids.size)throw Error('画像IDを生成できませんでした。');
+    for(const key of ['protocols.v1','protocolDraft.v1'])visitReferences(storage[key],old=>ids.get(old));
+    await transaction(db,'readwrite',store=>{for(const [old,blob] of images)store.add({id:ids.get(old),blob});});
+    let writing=false;
+    try{
+      for(const key of keys)if(local.getItem(prefix+key)!==previous[key])throw Error('他の画面で保存内容が変更されました。再度お試しください。');
+      writing=true;
+      for(const key of keys){
+        const value=storage[key];
+        if(value===null)local.removeItem(prefix+key);
+        else local.setItem(prefix+key,['workerUrl.v1','slideDataVersion.v1'].includes(key)?value:JSON.stringify(value));
+      }
+    }catch(error){
+      // Only roll back values modified by this restore operation.
+      if(writing){
+        for(const key of keys)local.removeItem(prefix+key);
+        for(const key of keys)if(previous[key]!==null)local.setItem(prefix+key,previous[key]);
+      }
+      await transaction(db,'readwrite',store=>{for(const value of ids.values())store.delete(value);});
+      throw error;
+    }
+  }
+  return {create,restore,validate};
+})();
