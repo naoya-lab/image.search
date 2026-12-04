@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f3f6fb">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="../app-icon-20261029-192.png">
+<title>MRI Assist | 撮像の学習</title>
+<link rel="stylesheet" href="./assist.css">
+</head>
+<body>
+<main class="learn-shell">
+<nav class="app-nav" aria-label="画面移動">
+<a href="./index.html">⌂ ホーム</a>
+<a href="#terms">MRI用語辞典</a>
+<a href="#parameters">撮像パラメータ</a>
+<a href="./console.html">装置コンソール</a>
+</nav>
+<section id="terms">
+<h1>MRI用語・撮像原理</h1>
+<label for="termQuery">用語・略語・メーカー呼称</label>
+<input id="termQuery" type="search" placeholder="例：拡散、k-space、GE、LAVA">
+<p id="termCount" role="status"></p>
+<div id="termResults" class="learn-grid"></div>
+</section>
+<section id="parameters" hidden>
+<h1>撮像パラメータ</h1>
+<p>一般的な撮像条件を学ぶための項目です。装置ごとの画面、設定範囲、適用できる系列は取扱説明書を確認してください。</p>
+<div id="parameterTabs" class="app-controls" aria-label="設定の種類"></div>
+<div id="parameterResults" class="learn-grid"></div>
+</section>
+<section id="parameterDetail" class="learn-card" hidden></section>
+</main>
+<script src="./library.js"></script>
+<script src="./term-catalog.js"></script>
+<script src="./term-data.js"></script>
+<script src="./models.js"></script>
+<script src="./parameter-data.js"></script>
+<script src="./figures.js"></script>
+<script src="./console-links.js"></script>
+<script src="./term-panel.js"></script>
+<script src="./learning.js"></script>
+</body>
+</html>

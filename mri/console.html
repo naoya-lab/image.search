@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f3f6fb">
+<title>MRI Assist | 装置コンソール</title>
+<link rel="stylesheet" href="./assist.css">
+<link rel="stylesheet" href="./console.css">
+<link rel="manifest" href="./manifest.webmanifest">
+</head>
+<body>
+<main class="learn-shell console-shell">
+<nav class="app-nav" aria-label="画面移動">
+<a href="./index.html">⌂ ホーム</a><a href="./index.html#settings">施設プロトコル</a><a href="./learning.html#terms">MRI用語辞典</a>
+</nav>
+<h1>装置コンソール</h1>
+<p>教育用の模式表示です。診断、装置操作、撮像条件の推奨には使用しないでください。</p>
+<nav id="console-tabs" class="console-tabs" aria-label="装置のカテゴリ"></nav>
+<section id="console-list" class="console-list" aria-labelledby="console-category"><h2 id="console-category"></h2><div id="console-items" class="console-items"></div></section>
+<section id="console-detail" hidden></section>
+</main>
+<script src="./console-catalog.js"></script>
+<script src="./term-catalog.js"></script>
+<script src="./term-data.js"></script>
+<script src="./console-data.js"></script>
+<script src="./models.js"></script>
+<script src="./console-model.js"></script>
+<script src="./console-compare.js"></script>
+<script src="./figures.js"></script>
+<script src="./console.js"></script>
+</body>
+</html>
