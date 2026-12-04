@@ -1,6 +1,6 @@
 'use strict';
 
-const cacheName = 'mri-assist-shell-v2';
+const cacheName = 'mri-assist-shell-v3';
 const files = [
   'index.html','learning.html','protocol-guide.html','protocol-guide-v2.html',
   'assist.css','workflow.css','protocol-guide.css','protocol-guide-v2.css',

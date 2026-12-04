@@ -1,7 +1,7 @@
 'use strict';
 
 const consoleCatalog = [
-  ["検査一覧", ["Brain Stroke", "InRx", "撮像時間"]],
+  ["検査一覧", ["Brain Stroke"]],
   ["撮像範囲・位置決め（Graphic Rx）", ["Scan Plane", "Freq. FOV", "Phase FOV", "No Phase Wrap", "Slice Thickness", "Freq. Dir", "Locs Before Pause", "TR", "Breath Hold", "Center（S/I・R/L・A/P）", "Spacing", "# Slices", "Total # Slices", "Max # Slices", "# of Acqs", "Rel. SNR(%)", "Acq Voxel Size", "BW/Pixel", "Echo Spacing", "Minimum TE / Maximum TE"]],
   ["Details・Acceleration・Advanced", ["TE", "Frequency", "Phase", "Bandwidth", "Excitation Mode", "Shim", "Collect All Available Echoes", "Acceleration", "Imaging Options: EDR, TRF, Fast, SS, ARC", "Chem SAT", "Contrast", "Head First, Supine", "Coil", "GRx"]],
   ["Graphic Rx Toolbar", ["Locs", "SAT", "Shim", "画像アイコン（系列選択）", "コピーアイコン", "▼ / X", "虫眼鏡 + / −", "≫", "GRxを閉じる X"]],
