@@ -33,11 +33,11 @@ footer{color:#526577;font-size:.83rem}a{color:#12558b}#status{min-height:1.5em} 
 <label for="examples">質問例を選択（任意）</label><select id="examples"><option value="">質問例を選ぶ</option><option value="CTDIvolとDLPの定義・単位・注意点を比較して">CT：CTDIvolとDLP</option><option value="頭部CTAで造影ピークが早くなる一般的な原因を列挙し、各原因の確認方法を説明して">CTA：タイミング</option><option value="MRIのT1強調画像とT2強調画像の特徴と撮像パラメータの違いを整理して">MRI：T1とT2</option><option value="グリッドあり・なしの一般撮影で、画質と線量を比較する研究の設計上の注意点を整理して">一般撮影：グリッド</option><option value="TTF・NPS・detectability indexの関係を、主要な式と仮定を含め説明して">画像物理：TTF/NPS/d'</option></select><label for="question">質問（匿名化した一般的な内容のみ）</label>
 <textarea id="question" maxlength="3000" required placeholder="例：頭部CTAで造影タイミングが早すぎる場合に検討すべき原因は？"></textarea>
 <label for="accessToken">個人用アクセスキー（管理者が設定）</label><input id="accessToken" type="password" autocomplete="off" placeholder="CloudflareにSecretとして登録したアクセスキー"><p class="muted">このキーは端末に保存しません。GitHubや会話に貼り付けないでください。</p><p class="muted">接続先は放射線技師AI専用のCloudflare Workerに固定されています。アクセスキーは端末へ永続保存しません。</p>
-<label style="font-weight:normal"><input id="searchGuidelines" type="checkbox" checked style="width:auto"> 該当する公式ガイドラインの一部を確認する（CT被ばく・MRI安全性の試験機能）</label><label style="font-weight:normal"><input id="searchPubmed" type="checkbox" checked style="width:auto"> PubMedで関連論文の書誌情報を検索する</label><button id="submit" type="submit">回答を生成</button> <button type="button" id="clear" style="background:#60758a">消去</button><p class="muted">送信した質問は外部AIサービスで処理されます。匿名化は自動的には保証されません。</p>
+<label style="font-weight:normal"><input id="searchGuidelines" type="checkbox" checked style="width:auto"> 該当する公式ガイドラインの一部を確認する（CT被ばく・MRI安全性の試験機能）</label><label style="font-weight:normal"><input id="searchPubmed" type="checkbox" checked style="width:auto"> PubMedで関連論文の書誌情報を検索する</label><label style="font-weight:normal"><input id="reusePastAnswers" type="checkbox" checked style="width:auto"> 保存した過去のAI回答を参考メモとして再利用する（未検証）</label><button id="submit" type="submit">回答を生成</button> <button type="button" id="clear" style="background:#60758a">消去</button><p class="muted">送信した質問は外部AIサービスで処理されます。匿名化は自動的には保証されません。</p>
 <p id="status" role="status" aria-live="polite"></p></form></section>
-<section class="panel hide" id="result"><h2>AIの回答（必ず専門職が検証）</h2><section id="billing" class="diagram hide" aria-label="モデルと推定料金"><h3>AIモデル・今回の利用料金</h3><p id="billingModel"></p><p id="billingCost"></p><p id="billingTokens" class="muted"></p><p class="viz-note">APIの使用トークン数から計算した推定料金（米ドル）です。実際の請求額・為替レート・その他の費用と一致するとは限りません。</p></section><div id="diagram" class="diagram hide" aria-label="図解による説明"></div><div id="reply" class="reply"></div><p><button id="copyAnswerToKnowledge" type="button" style="background:#287658">この回答を知識登録欄にコピー</button></p><section id="knowledgeUsed" class="hide"><h2>今回参照した承認済み知識</h2><ul id="knowledgeUsedList"></ul><p class="muted">登録時点の内容です。最新の資料本文と照合したことを意味しません。</p></section><section id="citations" class="hide"><h2>PubMedで実在を確認した文献</h2><p class="muted">論文の存在・書誌情報を照合し、取得可能な場合は抄録もAIの参考にしています。ガイドライン本文や論文本文は未取得で、回答内容との一致は保証されません。</p><ul id="sourceList"></ul><p id="literatureStatus" class="muted"></p></section><section id="guidelineSources" class="hide"><h2>公式CT・MRIガイドライン</h2><p class="muted">学会公式サイトへの案内です。本文をAIが読んだ・照合したという意味ではありません。リンク先で最新版と該当箇所を確認してください。</p><ul id="guidelineList"></ul><p id="guidelineEvidenceStatus" class="muted"></p><ul id="guidelineEvidenceList"></ul></section><p><button type="button" id="copyAnswer" style="background:#60758a">回答をコピー</button></p><p class="muted">リンクになったPMIDは抄録を取得した論文です。回答の各主張との一致は未検証です。リンクにならない出典は未確認です。下の公的資料で確認してください。</p></section>
+<section class="panel hide" id="result"><h2>AIの回答（必ず専門職が検証）</h2><section id="billing" class="diagram hide" aria-label="モデルと推定料金"><h3>AIモデル・今回の利用料金</h3><p id="billingModel"></p><p id="billingCost"></p><p id="billingTokens" class="muted"></p><p class="viz-note">APIの使用トークン数から計算した推定料金（米ドル）です。実際の請求額・為替レート・その他の費用と一致するとは限りません。</p></section><div id="diagram" class="diagram hide" aria-label="図解による説明"></div><div id="reply" class="reply"></div><p><button id="copyAnswerToKnowledge" type="button" style="background:#287658">この回答を知識登録欄にコピー</button></p><section id="pastAnswersUsed" class="hide"><h2>今回参照した過去のAI回答（未検証）</h2><ul id="pastAnswersUsedList"></ul><p class="muted">過去の回答を再利用したことを示します。医学的根拠として検証した意味ではありません。</p></section><section id="knowledgeUsed" class="hide"><h2>今回参照した承認済み知識</h2><ul id="knowledgeUsedList"></ul><p class="muted">登録時点の内容です。最新の資料本文と照合したことを意味しません。</p></section><section id="citations" class="hide"><h2>PubMedで実在を確認した文献</h2><p class="muted">論文の存在・書誌情報を照合し、取得可能な場合は抄録もAIの参考にしています。ガイドライン本文や論文本文は未取得で、回答内容との一致は保証されません。</p><ul id="sourceList"></ul><p id="literatureStatus" class="muted"></p></section><section id="guidelineSources" class="hide"><h2>公式CT・MRIガイドライン</h2><p class="muted">学会公式サイトへの案内です。本文をAIが読んだ・照合したという意味ではありません。リンク先で最新版と該当箇所を確認してください。</p><ul id="guidelineList"></ul><p id="guidelineEvidenceStatus" class="muted"></p><ul id="guidelineEvidenceList"></ul></section><p><button type="button" id="copyAnswer" style="background:#60758a">回答をコピー</button></p><p class="muted">リンクになったPMIDは抄録を取得した論文です。回答の各主張との一致は未検証です。リンクにならない出典は未確認です。下の公的資料で確認してください。</p></section>
 <section class="panel" id="knowledgeManager"><h2>知識の保存・管理</h2>
-<p class="muted">出典がなくても保存できます。出典のない情報や未確認の内容は「未検証」として保存し、AIの回答根拠には使いません。内容と出典を確認して承認した知識だけが次回の回答で参照されます。患者情報・有料書籍の転載・秘密情報は登録しないでください。</p>
+<p class="muted">出典がなくても保存できます。出典がなくても保存できます。保存した過去のAI回答は、次回以降の関連する質問で「未検証の参考メモ」として再利用できます。医学的な根拠ではありません。出典と照合して承認した知識は別に扱います。患者情報・有料書籍の転載・秘密情報は登録しないでください。</p>
 <label for="knowledgeTitle">知識のタイトル</label><input id="knowledgeTitle" maxlength="160" placeholder="例：CTDIvolとDLPの関係">
 <label for="knowledgeBody">保存する知識・AI回答</label><textarea id="knowledgeBody" maxlength="8000" placeholder="AIの回答を保存できます。出典未確認でも下書きとして保存可能です。"></textarea>
 <label for="knowledgeSourceLabel">出典名（任意）</label><input id="knowledgeSourceLabel" maxlength="200" placeholder="例：学会ガイドライン・該当章">
@@ -45,14 +45,14 @@ footer{color:#526577;font-size:.83rem}a{color:#12558b}#status{min-height:1.5em} 
 <label for="knowledgeSourceDate">出典の公開・確認日（任意）</label><input id="knowledgeSourceDate" maxlength="40" placeholder="例：2026-11-16">
 <label style="font-weight:normal"><input id="knowledgeConfirmed" type="checkbox" style="width:auto"> 出典原文と内容を照合しました（チェック時のみ承認済み知識として保存）</label>
 <button id="knowledgeSave" type="button">知識を保存</button>
-<button id="knowledgeRefresh" type="button" style="background:#60758a">保存済み一覧</button><p class="muted">出典のない情報は未検証として安全に保存できます。後から内容を確認して正式登録することもできます。</p><h3>未検証の保存内容</h3><ul id="draftList"></ul>
+<button id="knowledgeRefresh" type="button" style="background:#60758a">保存済み一覧</button><p class="muted">出典がなくても保存・再利用できます。再利用されても正しい情報と保証するものではありません。後から出典を確認して正式登録できます。</p><h3>未検証の保存内容</h3><ul id="draftList"></ul>
 <p id="knowledgeStatus" role="status" aria-live="polite"></p><ul id="knowledgeList"></ul>
 </section><section class="panel"><h2>参考にする公的な情報源</h2><p class="muted">以下は情報源の入口です。AIの個別回答に対する出典の自動照合は初期版では未実装です。</p>
 <ul><li><a href="https://www.mhlw.go.jp/" target="_blank" rel="noopener noreferrer">厚生労働省</a></li>
 <li><a href="https://www.pmda.go.jp/" target="_blank" rel="noopener noreferrer">PMDA</a></li>
 <li><a href="https://www.jart.jp/" target="_blank" rel="noopener noreferrer">日本診療放射線技師会</a></li>
 <li><a href="https://www.acr.org/Clinical-Resources/ACR-Appropriateness-Criteria" target="_blank" rel="noopener noreferrer">ACR Appropriateness Criteria</a></li></ul></section>
-<footer>試験版 v1.4 ｜診断支援としての性能検証・医療機器該当性の確認は未完了。</footer>
+<footer>試験版 v1.5 ｜診断支援としての性能検証・医療機器該当性の確認は未完了。</footer>
 </main><script>
 "use strict";
 const $=id=>document.getElementById(id);
@@ -107,7 +107,7 @@ $("copyAnswerToKnowledge").addEventListener("click",()=>{
  $("knowledgeTitle").value=($("question").value.trim()||"AIの回答").slice(0,160);
  $("knowledgeConfirmed").checked=false;
  $("knowledgeManager").scrollIntoView({behavior:"smooth",block:"start"});
- $("knowledgeStatus").textContent="AIの回答を登録欄にコピーしました。出典なしでも未検証として保存できます。";
+ $("knowledgeStatus").textContent="AIの回答を登録欄にコピーしました。出典なしでも保存し、後の回答に参考メモとして再利用できます。";
 });
 $("knowledgeSave").addEventListener("click",async()=>{
  const title=$("knowledgeTitle").value.trim(),body=$("knowledgeBody").value.trim();
@@ -191,7 +191,7 @@ function renderDiagram(question){
 }
 
 $("examples").addEventListener("change",()=>{if($("examples").value)$("question").value=$("examples").value;});
-$("clear").addEventListener("click",()=>{$("question").value="";$("accessToken").value="";reply.textContent="";$("knowledgeUsedList").replaceChildren();$("knowledgeUsed").classList.add("hide");$("diagram").replaceChildren();$("diagram").classList.add("hide");$("billing").classList.add("hide");$("sourceList").replaceChildren();$("citations").classList.add("hide");$("guidelineList").replaceChildren();$("guidelineEvidenceList").replaceChildren();$("guidelineSources").classList.add("hide");result.classList.add("hide");status.textContent="";$("examples").value="";});
+$("clear").addEventListener("click",()=>{$("question").value="";$("accessToken").value="";reply.textContent="";$("pastAnswersUsedList").replaceChildren();$("pastAnswersUsed").classList.add("hide");$("knowledgeUsedList").replaceChildren();$("knowledgeUsed").classList.add("hide");$("diagram").replaceChildren();$("diagram").classList.add("hide");$("billing").classList.add("hide");$("sourceList").replaceChildren();$("citations").classList.add("hide");$("guidelineList").replaceChildren();$("guidelineEvidenceList").replaceChildren();$("guidelineSources").classList.add("hide");result.classList.add("hide");status.textContent="";$("examples").value="";});
 $("copyAnswer").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(reply.textContent);status.textContent="回答をコピーしました。";}catch{status.textContent="コピーできませんでした。回答文を選択してコピーしてください。";}});
 form.addEventListener("submit",async e=>{
  e.preventDefault();
@@ -204,7 +204,7 @@ form.addEventListener("submit",async e=>{
  pending=true;submit.disabled=true;status.textContent="回答を生成中…";result.classList.add("hide");
  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),30000);
  try{
-  const response=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json","X-Access-Token":token},body:JSON.stringify({category:$("category").value,question,searchPubmed:$("searchPubmed").checked,searchGuidelines:$("searchGuidelines").checked}),signal:controller.signal,cache:"no-store",credentials:"omit",redirect:"error"});
+  const response=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json","X-Access-Token":token},body:JSON.stringify({category:$("category").value,question,searchPubmed:$("searchPubmed").checked,searchGuidelines:$("searchGuidelines").checked,reusePastAnswers:$("reusePastAnswers").checked}),signal:controller.signal,cache:"no-store",credentials:"omit",redirect:"error"});
   const contentType=response.headers.get("content-type")||"";
   if(!contentType.includes("application/json"))throw new Error("API以外の応答です。認証・接続設定を確認してください。");
   const data=await response.json();
@@ -230,6 +230,12 @@ form.addEventListener("submit",async e=>{
   $("billingCost").textContent=b.available&&Number.isFinite(Number(b.estimatedUsd))?"今回の推定API料金：$"+Number(b.estimatedUsd).toFixed(6):"今回の料金：算出できません（単価または利用量の情報なし）";
   $("billingTokens").textContent=b.available?"入力 "+b.inputTokens+" token（キャッシュ "+b.cachedInputTokens+"）／出力 "+b.outputTokens+" token":"";
   $("billing").classList.remove("hide");
+  $("pastAnswersUsedList").replaceChildren();
+  for(const item of (Array.isArray(data.pastAnswersUsed)?data.pastAnswersUsed:[])){
+    const li=document.createElement("li");li.textContent=item.title||"過去のAI回答";
+    $("pastAnswersUsedList").append(li);
+  }
+  $("pastAnswersUsed").classList.toggle("hide",!$("pastAnswersUsedList").children.length);
   $("knowledgeUsedList").replaceChildren();
   for(const item of (Array.isArray(data.knowledgeUsed)?data.knowledgeUsed:[])){
     const li=document.createElement("li"),a=document.createElement("a");
