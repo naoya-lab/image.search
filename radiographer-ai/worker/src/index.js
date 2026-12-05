@@ -170,7 +170,7 @@ export default {async fetch(request,env){
  try { quota=await env.AI_RATE_LIMITER.limit({key:"personal-ai"}); }
  catch { return json({error:"利用回数制限を確認できません"},503,origin); }
  if(!quota.success)return json({error:"短時間の利用回数が上限に達しました。1分ほど後に再試行してください"},429,origin);
- if(Number(request.headers.get("content-length")||0)>15000)return json({error:"入力が長すぎます"},413,origin);
+ if(Number(request.headers.get("content-length")||0)>(new URL(request.url).pathname==="/api/knowledge"?40000:15000))return json({error:"入力が長すぎます"},413,origin);
  let payload;try{payload=await request.json()}catch{return json({error:"JSON形式で入力してください"},400,origin)}
  const pathname=new URL(request.url).pathname;
  if(pathname==="/api/knowledge"){
