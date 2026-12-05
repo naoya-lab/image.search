@@ -89,3 +89,14 @@ button,summary{cursor:pointer}
 .workflow .facility-editor>summary{font-size:16px}
 .app-version{display:flex;flex-wrap:wrap;align-items:center;gap:8px;max-width:1000px;margin:16px auto;padding:8px 12px;font-size:13px;color:#314962}
 .app-version button{min-height:44px;padding:6px 10px}
+.workflow .protocol-content h3,.workflow .result h3{margin:10px 0 4px}
+.workflow .protocol-content h3+p,.workflow .result h3+p{margin:0 0 6px}
+.workflow .sequence-diagram{display:grid;gap:5px;margin:5px 0 8px}
+.workflow .sequence-diagram li{min-width:0;padding:0;background:#e4eefb;border-radius:8px}
+.workflow .protocol-sequence summary{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 10px;min-height:44px;list-style:none}
+.workflow .protocol-sequence summary::-webkit-details-marker{display:none}
+.workflow .protocol-sequence summary::after{content:'＋';flex:none;color:#24568e}
+.workflow .protocol-sequence[open] summary::after{content:'−'}
+.workflow .protocol-sequence-body{padding:4px 10px 8px;border-top:1px solid #c4d8f2;background:#f4f8fe}
+.workflow .protocol-sequence-body h4{font-size:14px;margin:4px 0 0}
+.workflow .protocol-sequence-body p{white-space:pre-line;margin:0 0 4px}

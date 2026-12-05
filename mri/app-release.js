@@ -1,10 +1,10 @@
 'use strict';
 const mriRelease = {
-  "version": "2.0.0-852d9b99",
+  "version": "2.0.0-a9d15407",
   "assets": {
-    "assist.css": "c9ce9adc00ebc5cb587f1e23ccf6d7268989d413f9bd811525dc1dcb7455cf3a",
+    "assist.css": "e8a197fde12009aef9d9a7825d777b2fd5a1839642a8fcc318b8926da8f77824",
     "backup-ui.js": "3b99b12113c79d015f531fe5219f719d01359cc94aae2eb37051f3efae94d3c9",
-    "backup.js": "3074166e7afbcd53c059260f50626f705fadd34b8e7f543d2cb3b1db505e93dd",
+    "backup.js": "3af7571d68be14c540523b70bcac89edc99500db8c7b238fdd61150db520bb62",
     "console-catalog.js": "bcadcd559a871f2413974f10973ee628b11ea7f0cca548c3acf9d5e82c913921",
     "console-compare.js": "32c05ade35c0756197931e52b159416546b5cbb6aa521f9a8765ae4d87e80163",
     "console-data.js": "d436403512d26150552ea8ff2450ff60b48ae459959f8cc92a250f5d9a83ceeb",
@@ -37,6 +37,6 @@ const mriRelease = {
     "term-data.js": "0f80150d48944bdc968d035b2e199b3278f6671f0a41879d092be35cffd4d9ed",
     "term-panel.js": "093918fa3e6b2e8e8e81cd42efe7fa7cde4fe9dce2d6511aaa2f12039a6d6457",
     "workflow.css": "1a53a0e3243ded4d45084e8fa6f3822f9fdfe72677874ce9111e4f2066b7ee92",
-    "workflow.js": "227fe4999633b183e950c6e6330c800c97c0c1545a2c7aa9040d8989296a98ba"
+    "workflow.js": "8daaeef122847e8d8536d31952ec091592508fd25bbb67ba971f9ac923f7b193"
   }
 };

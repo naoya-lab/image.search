@@ -39,7 +39,7 @@ const mriBackup = (() => {
       }else storage[key]=JSON.parse(value);
     }
     const protocols=storage['protocols.v1'],draft=storage['protocolDraft.v1'],library=storage['library.v1'];
-    if(protocols!==null&&(!Array.isArray(protocols)||protocols.some(p=>!isObject(p)||typeof (p.purpose||p.name)!=='string'||typeof p.region!=='string'||(p.sequences!=null&&(!Array.isArray(p.sequences)||p.sequences.some(x=>typeof x!=='string'))))))throw Error('施設プロトコルの形式が不正です。');
+    if(protocols!==null&&(!Array.isArray(protocols)||protocols.some(p=>!isObject(p)||typeof (p.purpose||p.name)!=='string'||typeof p.region!=='string'||(p.sequences!=null&&(!Array.isArray(p.sequences)||p.sequences.some(x=>typeof x!=='string'&&(!isObject(x)||!['name','sequenceName','sequence_name','sequence','撮像名'].some(key=>typeof x[key]==='string'&&x[key].trim()))))))))throw Error('施設プロトコルの形式が不正です。');
     if(draft!==null&&(!isObject(draft)||(draft.referenceImages!=null&&!Array.isArray(draft.referenceImages))))throw Error('下書きの形式が不正です。');
     if(library!==null&&(!isObject(library)||['favorites','recent'].some(key=>library[key]!==undefined&&(!Array.isArray(library[key])||library[key].some(x=>!isObject(x)||typeof x.label!=='string'||typeof x.url!=='string'||!/^\.\/(?:index|console|learning|protocol-guide(?:-v2)?)\.html#/.test(x.url))))))throw Error('お気に入り・履歴の形式が不正です。');
     const images=new Map();
