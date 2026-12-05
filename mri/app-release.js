@@ -1,8 +1,8 @@
 'use strict';
 const mriRelease = {
-  "version": "2.0.0-db32fdf3",
+  "version": "2.0.0-768c9da6",
   "assets": {
-    "assist.css": "8ede4616a19f838b215327b10c21c5c3352c96deda64dff465e68d0a3b952a93",
+    "assist.css": "0fd2f8b0d450e8f10da0d7aa714c5ed8aa989a598a766a1d3d413848338c02ad",
     "backup-ui.js": "6322278d3bda5f2914c52c33fce84cbf91d0012c7e1d8908f7a32cffd59c780a",
     "backup.js": "54fad7b83af20bbe4e9f73687ce1473e21ba84f9bf218096f45edfc8d788a6ca",
     "console-catalog.js": "bcadcd559a871f2413974f10973ee628b11ea7f0cca548c3acf9d5e82c913921",
@@ -18,7 +18,7 @@ const mriRelease = {
     "figures.js": "dbb79a3f22b2ec7d3411dc9769612e83fdd1df9c4ae6df703116da5b1337cf55",
     "guide.js": "5064f879af2b5a06e66da50d37ceabd897a66279841c9b0155f73f1b214264f1",
     "image-management.js": "4ff506cb6f741402fe2bfdbc4feb72083d3df2570bbe5f7f015faab660f9d73a",
-    "index.html": "18e4277fcb696b9d3b70653635e64cb9c2f103a9795eec96efae77b53670ece4",
+    "index.html": "095b45e6dcae4b6903a333f75405465a60a309d8d7329cdd87ca8625ba33a252",
     "kspace.js": "990604c87402883ce71ddc0af3cf048b0ab6c31951ae79121b3cf49a850d53cf",
     "lab.js": "95011047fd1270cad3f59db2d2d1e753cec7e80711e041351424313b562504cc",
     "learning.html": "326c0188aa27ef00e904f2118fc23caf7b82cca1a58830e7fee642595e38c7a9",
@@ -30,7 +30,7 @@ const mriRelease = {
     "physics-lessons.js": "fd46df37175677f8b8ce87f01f0637919b7a782165ef1b2b4b266279d60fa0a7",
     "protocol-data.js": "b6566e826a735e1e2943dc7bb8104af28d67270b5cef85927e6645bbbf84b91d",
     "protocol-detail-data.js": "f661c91d21f1428a4268d28f56901b9557cf4064fe363cda269cbbfd4540f096",
-    "protocol-explanations.js": "c3d72380604d417dcb10a2c6acd7ef5bcbaac2bd43bc9abb1890db9fc6e58185",
+    "protocol-explanations.js": "e10df87c66757ae1f5cba96d97d36b5731aba1e30983234dce5b160082cb99d1",
     "protocol-guide-v2.css": "08eaa4e68786aea3ed0e30e80161e797624a773e04e9a47abe82d391249ac782",
     "protocol-guide-v2.html": "2b9893aa43c002406bf358ba8540cedd9435f54bdefdcbe76ddd1be10012a2e0",
     "protocol-guide.css": "ed8ed376e05ad496c2967d5ca34adae547b0e40992aef9fa48b856956c1786b6",
@@ -46,6 +46,6 @@ const mriRelease = {
     "typography.js": "da826a8f1b099663453b56bf64efaa333ad2476fc8c947ce596a019a7166344a",
     "unified-search.js": "36ad9213126b3aa679d525b4f6da1cb0f1ab373e6bb9572a976cd27b4fced7d0",
     "workflow.css": "14baaa4a2dd6673446b3cdd4aae1a63a5904d99aac52742492debb8b75d50fd2",
-    "workflow.js": "e17c681be92663cfea5dc3e14063957d9943ece67b6d169154f18463f3eabce5"
+    "workflow.js": "97914a88952ef4b04bab34c9c2cbce7606cb50b28e09d258f329239b1073cbe7"
   }
 };

@@ -81,3 +81,19 @@ test('editing or removing a sequence keeps imported per-sequence purposes aligne
  const update=alignClinicalPurposes(previous,[{name:'Ax T2W',originalIndex:1},{name:'Cor T2W',originalIndex:2}]);
  assert.equal(JSON.stringify(update.sequenceClinicalPurposes),JSON.stringify(['横断を見る','冠状断を見る']));
 `));
+
+test('original guide equations are integrated without a separate guide link',()=>run(`
+ for(const p of DEFAULT_PROTOCOLS){
+   const published=publicProtocol(p);
+   const view=protocolDetail(p);
+   assert.ok(!view.includes('公開登録時の構成と原理を見る'));
+   for(const row of published[1].sequences){
+     assert.ok(row.guideEquation.explanation,p.id+' '+row.name);
+     assert.ok(view.includes(row.guideEquation.explanation),p.id+' '+row.name);
+   }
+ }
+ const p=DEFAULT_PROTOCOLS[0];
+ const altered={...p,sequences:['unmatched fixture']};
+ assert.match(protocolDetail(altered),/初期登録の参考撮像/);
+ assert.equal(altered.sequences.length,1);
+`));

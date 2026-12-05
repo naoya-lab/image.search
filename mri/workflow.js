@@ -423,7 +423,7 @@ function sequenceDetails(p,index,published){
   return {label,fields,references,reading,analysis:mriSequenceName.parse(label),authored: [edited.principle||current.principle,edited.image||current.image,edited.clinical,edited.direction],role:legacyFields.role||firstText(records,['role','sequenceRole','sequence_role']),
     terms:[...new Set([key,...registeredTerms].filter(Boolean))],figure:entry?.figure,
     planes:[...new Set((label.match(/obCor|Ax|Sag|Cor|Short axis|Long axis|4chamber/gi)||[]).map(axis=>axis.toLowerCase()))],
-    figureText:firstText(records,['figure','diagram','図解'])||legacyFields.figure,equation:row?.equation||entry?.equation?.formula};
+    figureText:firstText(records,['figure','diagram','図解'])||legacyFields.figure,equation:row?.guideEquation?.formula==='—'?undefined:row?.guideEquation?.formula||row?.equation||entry?.equation?.formula,guideEquation:row?.guideEquation,guidePrinciple:row?.guidePrinciple};
 }
 function sequenceReferenceMarkup(p,name){
   const ref=normalizeReference(p.reference);
@@ -454,14 +454,15 @@ function renderSequenceList(p,published){
     const terms=d.terms.map(term=>'<a class="protocol-term" href="./learning.html#term/'+encodeURIComponent(term)+'">'+safe(term)+'</a>').join(' ');
     const axes={ax:'横断',sag:'矢状断',cor:'冠状断',obcor:'斜冠状断','short axis':'心臓短軸','long axis':'心臓長軸','4chamber':'四腔断面'};
     const orientation=d.planes.length?'<p>登録名の撮像断面：'+safe(d.planes.map(axis=>axes[axis]).join('／'))+'</p>':'';
-    const diagrams=d.figure||d.equation||d.figureText||orientation?'<h4>関連する図解・数式</h4>'+
+    const diagrams=d.figure||d.equation||d.guideEquation||d.figureText||orientation?'<h4>関連する図解・数式</h4>'+
       (d.figureText?'<p>'+safe(d.figureText)+'</p>':'')+(d.figure?'<div data-protocol-figure="'+safe(d.figure)+'"></div>':'')+
-      (d.equation?'<p><code>'+safe(d.equation)+'</code></p>':'')+orientation:'';
-    const additional=d.fields.slice(0,2).map(([local,published],i)=>{
+      (d.equation?'<p><code>'+safe(d.equation)+'</code></p>':'')+(d.guideEquation?'<p><b>'+safe(d.guideEquation.title)+'</b></p><p>'+safe(d.guideEquation.explanation)+'</p><p class="micro">'+safe(d.guideEquation.caution)+'</p>':'')+orientation:'';
+    const additional=d.fields.map(([local,published],i)=>{
       if(!local||!published||containsExplanation(local,published))return '';
       return '<p><b>'+headings[i]+'</b> '+safe(published)+'</p>';
     }).join('');
-    const publicNotes=additional?'<details><summary>公開図説の補足説明</summary>'+additional+'</details>':'';
+    const original=d.guidePrinciple&&!d.fields.some(parts=>parts.some(value=>containsExplanation(value,d.guidePrinciple)))?'<p>'+safe(d.guidePrinciple)+'</p>':'';
+    const publicNotes=additional||original?'<details><summary>原理・臨床目的の補足</summary>'+additional+original+'</details>':'';
     const reading=d.reading?'<h4>画像を見るポイント</h4><p>'+safe(d.reading.target)+'。'+safe(d.reading.reading)+'</p>'+
       (d.reading.signal?'<h4>病変の典型的な信号</h4><p>'+safe(d.reading.signal)+'</p>':'')+
       '<h4>評価上の注意点</h4><p>'+safe(d.reading.caution)+' '+safe(d.reading.status)+'</p>':'';
@@ -493,10 +494,21 @@ function protocolDetail(p){
     '<details class="protocol-references"><summary>参考文献</summary>'+literatureMarkup(refs)+'</details>'):currentLiterature;
   return '<h3>臨床的な検査目的</h3><p>'+safe(examGoal)+'</p>'+renderSequenceList(p,published)+
     '<h3>撮像時の注意点・補足</h3>'+(supplementary.length?supplementary.map(value=>'<p>'+safe(value)+'</p>').join(''):'<p>施設の承認済み手順を確認してください。</p>')+
-    referenceMarkup(p.reference,'images')+literature+protocolGuideLink(published);
+    referenceMarkup(p.reference,'images')+literature+unmatchedGuideMarkup(p,published);
 }
-function protocolGuideLink(published){
-  return published?'<div class="protocol-guide-link"><a href="./protocol-guide-v2.html#guide-'+safe(published[0])+'">公開登録時の構成と原理を見る ↗</a></div>':'';
+// Original public sequences that no longer match a facility sequence are clearly
+// separated from the current facility protocol, rather than silently inserted.
+function unmatchedGuideMarkup(p,published){
+  if(!published)return '';
+  const matched=new Set(p.sequences.map((_,i)=>publicSequence(p,i,published[1])?.i).filter(i=>i!==undefined));
+  const remaining=published[1].sequences.filter((_,i)=>!matched.has(i));
+  if(!remaining.length)return '';
+  return '<details class="protocol-references"><summary>初期登録の参考撮像（現在の登録とは別）</summary><p class="micro">施設の現在の撮像順には追加されません。学習用の初期登録情報です。</p>'+remaining.map(row=>{
+    const eq=row.guideEquation;
+    const terms=(row.terms||[]).map(term=>'<a href="./learning.html#term/'+encodeURIComponent(term)+'">'+safe(term)+'</a>').join(' ');
+    const refs=clinicalLinks([row.references,published[1].references]);
+    return '<section class="reference-card"><h4>'+safe(row.name)+'</h4><p>'+safe(row.guidePrinciple||row.principle||'')+'</p>'+(eq?'<p><b>'+safe(eq.title)+'</b></p>'+(eq.formula==='—'?'':'<p><code>'+safe(eq.formula)+'</code></p>')+'<p>'+safe(eq.explanation)+'</p><p class="micro">'+safe(eq.caution)+'</p>':'')+(terms?'<p>'+terms+'</p>':'')+literatureMarkup(refs)+'</section>';
+  }).join('')+'</details>';
 }
 document.addEventListener('toggle',event=>{
   const target=event.target;
