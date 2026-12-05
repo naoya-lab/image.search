@@ -94,12 +94,12 @@ const browserPath=process.env.MRI_CHROMIUM;
         const restored=JSON.parse(localStorage.getItem(STORAGE_KEY)).at(-1);
         const newId=restored.reference.images[0].localImageIds[0];
         const newBlob=await getLocalReferenceImage(newId);
-        return {protocol:restored.purpose,remapped:newId!=='test-image',sameSize:newBlob.size===blob.size,
+        return {protocol:restored.purpose,reused:newId==='test-image',imageCount:(await mriBackup.inspectImages(db)).total,sameSize:newBlob.size===blob.size,
           sameMetadata:restored.reference.images[0].photoDetails[0].id===newId,
           draft:JSON.parse(localStorage.getItem(DRAFT_KEY)).referenceImages[0].localImageIds[0]===newId};
       }finally{db.close();}
     });
-    assert.deepEqual(backup,{protocol:'テスト施設',remapped:true,sameSize:true,sameMetadata:true,draft:true});
+    assert.deepEqual(backup,{protocol:'テスト施設',reused:true,imageCount:1,sameSize:true,sameMetadata:true,draft:true});
     await page.evaluate(()=>navigator.serviceWorker.ready);
     await page.waitForFunction(()=>navigator.serviceWorker.controller?.scriptURL.endsWith('/mri/app-worker.js'));
     await context.setOffline(true);

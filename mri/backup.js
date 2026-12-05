@@ -91,13 +91,74 @@ const mriBackup = (() => {
     const result={format,version,storage,images};validate(result);
     return result;
   }
+  async function imageFingerprint(blob){
+    if(!(blob instanceof Blob)||!blob.size)throw Error('画像本体が空、または保存形式が不正です。');
+    const bytes=await crypto.subtle.digest('SHA-256',await blob.arrayBuffer());
+    return [...new Uint8Array(bytes)].map(byte=>byte.toString(16).padStart(2,'0')).join('');
+  }
+  async function imageCatalog(db){
+    const ids=await transaction(db,'readonly',store=>store.getAllKeys());
+    const records=[];
+    // Keep only hashes in memory. A large library can exceed the available image heap.
+    for(const id of ids){
+      const record=await transaction(db,'readonly',store=>store.get(id));
+      if(!record)continue;
+      try{records.push({id,hash:await imageFingerprint(record.blob)});}
+      catch{records.push({id,hash:null});}
+    }
+    return records;
+  }
+  async function planImageReuse(db,images,id=()=>crypto.randomUUID()){
+    const catalog=await imageCatalog(db);
+    const byHash=new Map(catalog.filter(row=>row.hash).map(row=>[row.hash,row.id]));
+    const existing=new Map(catalog.map(row=>[row.id,row.hash]));
+    const taken=new Set(existing.keys()),ids=new Map(),added=[];
+    for(const [old,blob] of images){
+      const hash=await imageFingerprint(blob);
+      let target=existing.get(old)===hash?old:byHash.get(hash);
+      if(target===undefined){
+        target=id();
+        if(taken.has(target))throw Error('画像IDを生成できませんでした。');
+        taken.add(target);byHash.set(hash,target);added.push({id:target,blob});
+      }
+      ids.set(old,target);
+    }
+    return {ids,added};
+  }
+  async function verifyImages(db,ids){
+    const keys=[...new Set(ids)];
+    const records=await Promise.all(keys.map(id=>transaction(db,'readonly',store=>store.get(id))));
+    const missing=keys.filter((id,index)=>!(records[index]?.blob instanceof Blob)||!records[index].blob.size);
+    if(missing.length)throw Error('参照先の画像本体を確認できません：'+missing.join('、'));
+  }
+  async function applyImagePlan(db,plan){
+    if(plan.added.length)await transaction(db,'readwrite',store=>{for(const record of plan.added)store.add(record);});
+    await verifyImages(db,plan.ids.values());
+  }
+  function remapImageGroups(groups,ids){
+    return groups.flatMap(group=>{
+      const source=group?.localImageIds;
+      if(!Array.isArray(source)||new Set(source.map(id=>ids.get(id))).size===source.length)return [group];
+      // Separate photos sharing a body so that their individual captions and order remain visible.
+      return [...new Set(source)].map((id,index)=>({...group,
+        ...(index?{id:crypto.randomUUID(),url:'',imageUrl:''}:{}),
+        localImageId:id,localImageIds:[id],
+        draftImageIds:(group.draftImageIds||[]).filter(value=>value===id),
+        photoDetails:(group.photoDetails||[]).filter(photo=>photo.id===id)
+      }));
+    });
+  }
   async function restore(db,backup,local=localStorage,id=()=>crypto.randomUUID()){
     const {storage,images}=validate(backup);
     const previous=Object.fromEntries(keys.map(key=>[key,local.getItem(prefix+key)]));
-    const ids=new Map([...images.keys()].map(old=>[old,id()]));
-    if(new Set(ids.values()).size!==ids.size)throw Error('画像IDを生成できませんでした。');
-    for(const key of ['protocols.v1','protocolDraft.v1'])visitReferences(storage[key],old=>ids.get(old));
-    await transaction(db,'readwrite',store=>{for(const [old,blob] of images)store.add({id:ids.get(old),blob});});
+    const plan=await planImageReuse(db,images,id);
+    for(const protocol of storage['protocols.v1']||[]){
+      if(Array.isArray(protocol.reference?.images))protocol.reference.images=remapImageGroups(protocol.reference.images,plan.ids);
+    }
+    const draft=storage['protocolDraft.v1'];
+    if(Array.isArray(draft?.referenceImages))draft.referenceImages=remapImageGroups(draft.referenceImages,plan.ids);
+    for(const key of ['protocols.v1','protocolDraft.v1'])visitReferences(storage[key],old=>plan.ids.get(old));
+    await applyImagePlan(db,plan);
     let writing=false;
     try{
       for(const key of keys)if(local.getItem(prefix+key)!==previous[key])throw Error('他の画面で保存内容が変更されました。再度お試しください。');
@@ -114,7 +175,7 @@ const mriBackup = (() => {
         for(const key of keys)local.removeItem(prefix+key);
         for(const key of keys)if(previous[key]!==null)local.setItem(prefix+key,previous[key]);
       }
-      await transaction(db,'readwrite',store=>{for(const value of ids.values())store.delete(value);});
+      await transaction(db,'readwrite',store=>{for(const record of plan.added)store.delete(record.id);});
       throw error;
     }
   }
@@ -194,5 +255,5 @@ const mriBackup = (() => {
       tx.onabort=()=>reject(error||tx.error||Error('削除処理が中断されました。'));
     });
   }
-  return {isComplete,create,restore,validate,inspectImages,removeUnused,recoverImages};
+  return {isComplete,create,restore,validate,inspectImages,removeUnused,recoverImages,imageFingerprint,imageCatalog,planImageReuse,applyImagePlan,verifyImages};
 })();

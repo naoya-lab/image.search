@@ -1,10 +1,10 @@
 'use strict';
 const mriRelease = {
-  "version": "2.0.0-e0f5f7ae",
+  "version": "2.0.0-c3b3965c",
   "assets": {
-    "assist.css": "e13db22b7e701683fc494c49b50f87e2d9c86d7fe82e49b03650efc9dc1644fb",
+    "assist.css": "07900a5672516cac92b6d0e38e92110b10ecfac33b858b3fbeac1b5ff25c635c",
     "backup-ui.js": "6322278d3bda5f2914c52c33fce84cbf91d0012c7e1d8908f7a32cffd59c780a",
-    "backup.js": "bcb4c0518d529824af6d41daf28300186150459e4a465c6aeb0dc484604a17dd",
+    "backup.js": "54fad7b83af20bbe4e9f73687ce1473e21ba84f9bf218096f45edfc8d788a6ca",
     "console-catalog.js": "bcadcd559a871f2413974f10973ee628b11ea7f0cca548c3acf9d5e82c913921",
     "console-compare.js": "1863db634d484024fe1261bb61a6961c27d290e96025ab97915d6e5948c8dfee",
     "console-data.js": "d436403512d26150552ea8ff2450ff60b48ae459959f8cc92a250f5d9a83ceeb",
@@ -14,10 +14,11 @@ const mriRelease = {
     "console.css": "485581d1de90549bba2ba72c1cc8540438c86ef224bedf60fa11d5fc133d8ed7",
     "console.html": "3116b320951f0ddf6483f7ddb1493dc520f653fd50960905e9c9676b7097dfa8",
     "console.js": "c1b6b21a46743ec9e82a0350fe7be22052498195bb58433886482c1f44111fd0",
-    "data-audit.js": "e512e3b4ae964d58253826ad8bbc83d267730eda6ba20ddfc7213748cad8cced",
+    "data-audit.js": "eb00d2e9586ce7c320a486d1aed6ce019488ab0bc9df0755636be5db271d89ce",
     "figures.js": "dbb79a3f22b2ec7d3411dc9769612e83fdd1df9c4ae6df703116da5b1337cf55",
     "guide.js": "5064f879af2b5a06e66da50d37ceabd897a66279841c9b0155f73f1b214264f1",
-    "index.html": "241f48ed40ec269c4006dc8e7de637076a943b14098a3afb8c37ba182608e332",
+    "image-management.js": "4ff506cb6f741402fe2bfdbc4feb72083d3df2570bbe5f7f015faab660f9d73a",
+    "index.html": "07494ca7d9b1ab1b0b2da2b0fe836add0b5f003a7db1c3e4c413b8f0bb49946d",
     "kspace.js": "990604c87402883ce71ddc0af3cf048b0ab6c31951ae79121b3cf49a850d53cf",
     "lab.js": "95011047fd1270cad3f59db2d2d1e753cec7e80711e041351424313b562504cc",
     "learning.html": "326c0188aa27ef00e904f2118fc23caf7b82cca1a58830e7fee642595e38c7a9",
@@ -45,6 +46,6 @@ const mriRelease = {
     "typography.js": "da826a8f1b099663453b56bf64efaa333ad2476fc8c947ce596a019a7166344a",
     "unified-search.js": "36ad9213126b3aa679d525b4f6da1cb0f1ab373e6bb9572a976cd27b4fced7d0",
     "workflow.css": "14baaa4a2dd6673446b3cdd4aae1a63a5904d99aac52742492debb8b75d50fd2",
-    "workflow.js": "a3058fb76373be564c92d2e48c4bde7d32b6eefdaee3869db62a4dae62f5e6ca"
+    "workflow.js": "0278d3ecb315aeb10ae48a26406eafa6234f2b65e8b6dcddec958dae8361eece"
   }
 };
