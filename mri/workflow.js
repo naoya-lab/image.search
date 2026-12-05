@@ -6,7 +6,7 @@ const defaultWorker='https://imaging-assist-normalizer.zshijintian.workers.dev';
 const $=id=>document.getElementById(id);
 function centerCameraPanel(panel){if(!panel)return;requestAnimationFrame(()=>requestAnimationFrame(()=>panel.scrollIntoView({behavior:'smooth',block:'center',inline:'nearest'})))}
 let protocols=loadProtocols(), editingId=null, lastTerms=[], sequenceDraft=[{name:'',explanation:''}];
-function loadProtocols(){try{const stored=JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]');const saved=Array.isArray(stored)?stored.map(x=>({...x,id:x.id||crypto.randomUUID(),purpose:x.purpose||x.name||'',region:x.region||'その他',department:x.department||({'deck-s2-whole-spine-heme':'血液内科','deck-s2-whole-spine-neuro':'神経内科','deck-s2-spine-treatment':'腫瘍放射線科'}[x.id]||''),sequences:Array.isArray(x.sequences)?x.sequences:(Array.isArray(x.keywords)?x.keywords:[]),sequenceExplanations:Array.isArray(x.sequenceExplanations)?x.sequenceExplanations:[],explanation:typeof x.explanation==='string'?x.explanation.slice(0,4000):'',details:x.details||'',reference:normalizeReference(x.reference)})).filter(x=>x.purpose):[];const version=Number(localStorage.getItem(SEED_KEY)||0);if(version<3){const byId=new Map(saved.map(x=>[x.id,x]));DEFAULT_PROTOCOLS.forEach(x=>{if(!byId.has(x.id))byId.set(x.id,x);else if(x.reference){const savedItem=byId.get(x.id),oldRef=savedItem.reference||{};if(!savedItem.reference)byId.set(x.id,{...savedItem,reference:x.reference});else if((x.reference.literatureUrl&&!oldRef.literatureUrl)||(x.reference.literatureTitle&&!oldRef.literatureTitle))byId.set(x.id,{...savedItem,reference:{...oldRef,literatureTitle:oldRef.literatureTitle||x.reference.literatureTitle,literatureUrl:oldRef.literatureUrl||x.reference.literatureUrl}})}});const merged=[...byId.values()];localStorage.setItem(STORAGE_KEY,JSON.stringify(merged));localStorage.setItem(SEED_KEY,'3');return merged}return saved}catch{return DEFAULT_PROTOCOLS}}
+function loadProtocols(){try{const stored=JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]');const saved=Array.isArray(stored)?stored.map(x=>({...x,id:x.id||crypto.randomUUID(),purpose:x.purpose||x.name||'',region:x.region||'その他',department:x.department||({'deck-s2-whole-spine-heme':'血液内科','deck-s2-whole-spine-neuro':'神経内科','deck-s2-spine-treatment':'腫瘍放射線科'}[x.id]||''),sequences:Array.isArray(x.sequences)?x.sequences:(Array.isArray(x.keywords)?x.keywords:[]),sequenceExplanations:x.sequenceExplanations&&typeof x.sequenceExplanations==='object'?x.sequenceExplanations:[],explanation:typeof x.explanation==='string'?x.explanation.slice(0,4000):'',details:x.details||'',reference:normalizeReference(x.reference)})).filter(x=>x.purpose):[];const version=Number(localStorage.getItem(SEED_KEY)||0);if(version<3){const byId=new Map(saved.map(x=>[x.id,x]));DEFAULT_PROTOCOLS.forEach(x=>{if(!byId.has(x.id))byId.set(x.id,x);else if(x.reference){const savedItem=byId.get(x.id),oldRef=savedItem.reference||{};if(!savedItem.reference)byId.set(x.id,{...savedItem,reference:x.reference});else if((x.reference.literatureUrl&&!oldRef.literatureUrl)||(x.reference.literatureTitle&&!oldRef.literatureTitle))byId.set(x.id,{...savedItem,reference:{...oldRef,literatureTitle:oldRef.literatureTitle||x.reference.literatureTitle,literatureUrl:oldRef.literatureUrl||x.reference.literatureUrl}})}});const merged=[...byId.values()];localStorage.setItem(STORAGE_KEY,JSON.stringify(merged));localStorage.setItem(SEED_KEY,'3');return merged}return saved}catch{return DEFAULT_PROTOCOLS}}
 function persist(){localStorage.setItem(STORAGE_KEY,JSON.stringify(protocols));renderProtocols()}
 function parseSequenceNames(text){const signature=/(?:T[12]\w*|PD\w*|FLAIR|STIR|DWI|DTI|ADC|SWI|SWAN|QSM|MRA|MRV|MRCP|MRU|LAVA|VIBE|FIESTA|CISS|CUBE|SPACE|PROPELLER|SSFSE|FSE|TSE|EPI|IDEAL|VIBRANT|CINE|TOF|ASL|T1強調|T2強調|拡散強調)/i;const out=[];String(text||'').replace(/\r/g,'').split(/[\n\t]+/).forEach(raw=>{const line=raw.trim().replace(/^(?:プロトコル名|プロトコル|撮像プロトコル|シーケンス|撮像シーケンス|Sequence(?:\s+Name)?|Protocol(?:\s+Name)?)\s*[:：]\s*/i,'').replace(/^\s*(?:[•・●▪◦*]|[-–—]|\d+[.．)）])\s*/,'').trim();let parts=[],part='',depth=0;for(const ch of line){if(ch==='('||ch==='（'||ch==='['||ch==='{')depth++;if(depth===0&&/[,，、;；|.．]/.test(ch)){if(part.trim())parts.push(part.trim());part='';continue}part+=ch;if(ch===')'||ch==='）'||ch===']'||ch==='}')depth=Math.max(0,depth-1)}if(part.trim())parts.push(part.trim());parts.forEach(value=>{const name=value.replace(/^(?:プロトコル名|プロトコル|撮像プロトコル|シーケンス|撮像シーケンス|Sequence(?:\s+Name)?|Protocol(?:\s+Name)?)\s*[:：]\s*/i,'').trim();if(name&&signature.test(name)&&!out.some(x=>x.toLocaleLowerCase('ja-JP')===name.toLocaleLowerCase('ja-JP')))out.push(name)})});return out.slice(0,40)}
 function appendRecognizedSequences(text){const names=parseSequenceNames(text),known=new Set(sequenceDraft.filter(x=>x.name.trim()).map(x=>x.name.trim().toLocaleLowerCase('ja-JP'))),added=names.filter(name=>!known.has(name.toLocaleLowerCase('ja-JP'))).slice(0,Math.max(0,40-sequenceDraft.filter(x=>x.name.trim()).length));sequenceDraft=[...sequenceDraft.filter(x=>x.name.trim()),...added.map(name=>({name,explanation:''}))];renderSequenceDraft();return added.length}
@@ -16,7 +16,7 @@ function updateReferenceSequences(){
   }));
 }
 function renderSequenceDraft(){updateReferenceSequences();const box=$('sequenceList');if(!box)return;if(!sequenceDraft.length)sequenceDraft=[{name:'',explanation:''}];box.innerHTML=sequenceDraft.map((item,i)=>'<div class="sequence-entry" data-sequence-index="'+i+'"><div class="sequence-entry-head"><strong>シーケンス '+(i+1)+'</strong><button class="danger" type="button" data-remove-sequence="'+i+'">削除</button></div><label>シーケンス名</label><input class="field" data-sequence-field="name" maxlength="160" value="'+safe(item.name)+'" placeholder="例：T1Ax"><label>説明</label><textarea class="field" data-sequence-field="explanation" maxlength="2000" placeholder="撮像の目的、画像の特徴など">'+safe(item.explanation)+'</textarea></div>').join('')}
-$('sequenceList').addEventListener('input',e=>{const row=e.target.closest('[data-sequence-index]'),field=e.target.dataset.sequenceField;if(!row||!field)return;const item=sequenceDraft[Number(row.dataset.sequenceIndex)];if(item){item[field]=e.target.value;updateReferenceSequences();saveRegistrationDraft()}});
+$('sequenceList').addEventListener('input',e=>{const row=e.target.closest('[data-sequence-index]'),field=e.target.dataset.sequenceField;if(!row||!field)return;const item=sequenceDraft[Number(row.dataset.sequenceIndex)];if(item){item[field]=e.target.value;if(field==='explanation')item.userExplanation=e.target.value;updateReferenceSequences();saveRegistrationDraft()}});
 $('sequenceList').addEventListener('click',e=>{const remove=e.target.closest('[data-remove-sequence]');if(!remove)return;sequenceDraft.splice(Number(remove.dataset.removeSequence),1);renderSequenceDraft();saveRegistrationDraft()});
 $('addSequence').onclick=()=>{sequenceDraft.push({name:'',explanation:''});renderSequenceDraft();saveRegistrationDraft();$('sequenceList').lastElementChild?.querySelector('[data-sequence-field="name"]')?.focus()};
 const REFERENCE_DB='imagingAssistMRI.referenceImages.v1';let referenceImagesDraft=[];const localImageUrls=new Map();
@@ -146,41 +146,159 @@ function explanationKey(text){
 function containsExplanation(text,other){
   return Boolean(explanationKey(other))&&explanationKey(text).includes(explanationKey(other));
 }
-const clinicalFields=['clinicalPurpose','clinical_purpose','clinicalRationale','clinical_rationale','clinicalReason','clinical_reason','clinicalIndication','clinical_indication','臨床的な検査目的','臨床的になぜこの撮像をするのか','臨床目的'];
+const clinicalFields=['clinicalPurpose','clinical_purpose','clinicalRationale','clinical_rationale','clinicalReason','clinical_reason','clinicalIndication','clinical_indication','臨床的な検査目的','臨床的な撮像目的','臨床的になぜこの撮像をするのか','臨床目的'];
 const sequenceSections=[
   ['撮像原理',['principle','imagingPrinciple','imaging_principle','撮像原理']],
   ['画像の特徴',['imageCharacteristics','image_characteristics','imageFeatures','image_features','imageAppearance','image_appearance','画像の特徴']],
   ['臨床的になぜこの撮像をするのか',[...clinicalFields,'clinicalRole','clinical_role','purpose']]
 ];
-function renderSequenceList(p){
+function sequenceEntry(collection,p,index){
+  if(!collection||typeof collection!=='object')return undefined;
+  const name=norm(sequenceName(p.sequences[index])).trim();
+  if(!Array.isArray(collection))return Object.entries(collection).find(([key])=>norm(key).trim()===name)?.[1];
+  const positional=collection[index];
+  if(sequenceName(positional)&&typeof positional==='object'&&norm(sequenceName(positional))===name)return positional;
+  const named=collection.filter(item=>typeof item==='object'&&item&&norm(sequenceName(item))===name);
+  if(named.length===1&&p.sequences.filter(item=>norm(sequenceName(item))===name).length===1)return named[0];
+  if(collection.some(item=>typeof item==='object'&&item&&sequenceName(item)))return undefined;
+  return positional;
+}
+function publicProtocol(p){
+  const records=Object.entries(PUBLIC_PROTOCOL_EXPLANATIONS);
+  const region=norm(p.region).trim(),purpose=norm(p.purpose).trim();
+  const exact=records.find(([id,item])=>id===p.id&&norm(item.region).trim()===region);
+  if(exact){
+    if(norm(exact[1].purpose).trim()===purpose)return exact;
+    const purposes=norm(exact[1].purpose).split(/[,、]/).map(text=>text.trim());
+    return purposes.includes(purpose)?exact:undefined;
+  }
+  const matches=records.filter(([,item])=>norm(item.purpose).trim()===purpose&&norm(item.region).trim()===region);
+  return matches.length===1?matches[0]:undefined;
+}
+function publicSequence(p,index,record){
+  if(!record)return undefined;
+  const name=norm(sequenceName(p.sequences[index])).trim();
+  const rows=record.sequences;
+  const match=rows.map((row,i)=>({row,i})).filter(({row})=>norm(row.name).trim()===name);
+  if(match.length===1&&p.sequences.filter(x=>norm(sequenceName(x)).trim()===name).length===1)return match[0];
+  if(p.sequences.length===rows.length&&rows.every((row,i)=>norm(row.name)===norm(sequenceName(p.sequences[i]))))return {row:rows[index],i:index};
+}
+function clinicalLinks(values){
+  const links=new Map();
+  function add(value){
+    if(Array.isArray(value)){value.forEach(add);return;}
+    const input=typeof value==='string'?value:firstText([value],['url','href','link','doi']);
+    const title=firstText([value],['title','name','label']);
+    const urls=input.match(/https?:\/\/[^\s<>"）】、。]+/g)||[];
+    for(const raw of urls){
+      const url=raw.replace(/[)\]、。.,;]+$/,'');
+      try{
+        const parsed=new URL(url);
+        if(!['http:','https:'].includes(parsed.protocol)||parsed.username||parsed.password)continue;
+        if(!links.has(parsed.href)||title)links.set(parsed.href,title||url);
+      }catch{}
+    }
+  }
+  values.forEach(add);
+  return links;
+}
+function literatureMarkup(links){
+  return '<ul class="protocol-literature">'+[...links].map(([url,title])=>'<li><a href="'+safe(url)+'" target="_blank" rel="noopener noreferrer">'+safe(title)+'</a></li>').join('')+'</ul>';
+}
+function generalSequenceTerm(label,registeredTerms){
+  const preferred=(label.match(/DWI|FLAIR|STIR|MRCP|FSE|SPGR|GRE|ADC|T2\*|T2|T1|TOF|Dixon/gi)||[]).map(x=>x.toUpperCase());
+  for(const name of [...preferred,...registeredTerms]){
+    const key=mriTerms.resolve(name);
+    const entry=key&&mriTerms.entries[key];
+    if(entry?.principle||entry?.image)return {key,entry};
+  }
+  return {};
+}
+function sequenceDetails(p,index,published){
+  const sequence=p.sequences[index],label=sequenceName(sequence);
+  const description=sequenceEntry(p.sequenceExplanations,p,index);
+  const records=[sequence,description];
+  const legacy=typeof description==='string'?description:firstText(records,['explanation','description']);
+  const importedPurpose=sequenceEntry(p.sequenceClinicalPurposes||p.sequence_clinical_purposes,p,index);
+  const legacyFields=protocolDescriptionBlocks(legacy);
+  const purposeFields=typeof importedPurpose==='string'?protocolDescriptionBlocks(importedPurpose):{};
+  const edited=protocolDescriptionBlocks(firstText(records,['userExplanation']));
+  const split=splitProtocolContrast(legacyFields.combined||legacyFields.unlabeled);
+  const current=splitProtocolContrast(edited.combined||edited.unlabeled);
+  const match=publicSequence(p,index,published?.[1]);
+  const row=match?.row;
+  const context=publicProtocolContext[published?.[0]];
+  const registeredTerms=row?.terms||[];
+  const {key,entry}=generalSequenceTerm(label,registeredTerms);
+  const structured=sequenceSections.map(([,keys])=>firstText(records,keys));
+  const fields=[
+    [edited.principle||current.principle||structured[0]||legacyFields.principle||split.principle,row?.principle,entry?.principle],
+    [edited.image||current.image||structured[1]||legacyFields.image||split.image,row?.image,entry?.image],
+    [edited.clinical||structured[2]||legacyFields.clinical||purposeFields.clinical||purposeFields.unlabeled||firstText([importedPurpose],[...clinicalFields,'purpose','description','text']),context?.clinical?.[match?.i]],
+    [edited.direction||firstText(records,['directionReason','direction_reason','planeReason','plane_reason','撮像方向の理由'])||legacyFields.direction,context?.direction?.[match?.i]]
+  ];
+  const references=clinicalLinks([
+    ...records.flatMap(record=>[record?.clinicalReferences,record?.clinical_references,record?.references]),
+    legacyFields.references,purposeFields.references,importedPurpose?.clinicalReferences,importedPurpose?.references,row?.references,published?.[1].references,entry?.sources
+  ]);
+  return {label,fields,references,role:legacyFields.role||firstText(records,['role','sequenceRole','sequence_role']),
+    terms:[...new Set([key,...registeredTerms].filter(Boolean))],figure:entry?.figure,
+    planes:[...new Set((label.match(/obCor|Ax|Sag|Cor|Short axis|Long axis|4chamber/gi)||[]).map(axis=>axis.toLowerCase()))],
+    figureText:firstText(records,['figure','diagram','図解'])||legacyFields.figure,equation:row?.equation||entry?.equation?.formula};
+}
+function renderSequenceList(p,published){
   if(!p.sequences?.length)return '<h3>撮像構成</h3><p>撮像構成は未登録です。</p>';
-  return '<h3>撮像構成</h3><p class="micro">登録順です。実際の撮像順は施設手順を確認してください。</p><ol class="sequence-diagram">'+p.sequences.map((sequence,index)=>{
-    const description=p.sequenceExplanations?.[index];
-    const records=[sequence,description];
-    const legacy=typeof description==='string'?description.trim():firstText(records,['explanation','description']);
-    const label=sequenceName(sequence);
-    const labeled=Object.create(null);
-    const blocks=legacy.split(/(?:^|\n)[\t ]*(撮像原理|画像の特徴|臨床的になぜこの撮像をするのか)[：:]\s*/);
-    for(let i=1;i<blocks.length;i+=2)labeled[blocks[i]]=blocks[i+1].trim();
-    const values=sequenceSections.map(([heading,keys])=>firstText(records,keys)||labeled[heading]||'');
-    const remaining=blocks[0].split(/(?<=。)|\n/).map(text=>text.trim()).filter(text=>
-      explanationKey(text)!==explanationKey(label)&&!values.some(value=>containsExplanation(value,text))
-    ).join('\n');
-    return '<li><details class="protocol-sequence"><summary>'+safe(label)+'</summary><div class="protocol-sequence-body">'+
-      sequenceSections.map(([heading],i)=>'<h4>'+heading+'</h4><p>'+safe(values[i]||'未登録')+'</p>').join('')+
-      (remaining?'<h4>既存の説明</h4><p>'+safe(remaining)+'</p>':'')+'</div></details></li>';
+  return '<h3>撮像構成</h3><p class="micro">登録順です。実際の撮像順は施設手順を確認してください。</p><ol class="sequence-diagram">'+p.sequences.map((_,index)=>{
+    const d=sequenceDetails(p,index,published);
+    const headings=[...sequenceSections.map(([heading])=>heading),'撮像方向の理由'];
+    const notes=d.fields.map(([local,published,general],i)=>{
+      const value=local||published||general;
+      if(!value&&i===3)return '';
+      const source=!local&&(published||general)?'<small class="micro">'+(published?(i>=2?'公開構成に沿った学習用の解説':'公開図説の登録系列に関する解説'):'MRI用語辞典の一般的な説明')+'</small>':'';
+      return '<h4>'+headings[i]+'</h4>'+source+'<p>'+safe(value||'該当する説明は確認できません。')+'</p>';
+    }).join('');
+    const terms=d.terms.map(term=>'<a class="protocol-term" href="./learning.html#term/'+encodeURIComponent(term)+'">'+safe(term)+'</a>').join(' ');
+    const axes={ax:'横断',sag:'矢状断',cor:'冠状断',obcor:'斜冠状断','short axis':'心臓短軸','long axis':'心臓長軸','4chamber':'四腔断面'};
+    const orientation=d.planes.length?'<p>登録名の撮像断面：'+safe(d.planes.map(axis=>axes[axis]).join('／'))+'</p>':'';
+    const diagrams=d.figure||d.equation||d.figureText||orientation?'<h4>関連する図解・数式</h4>'+
+      (d.figureText?'<p>'+safe(d.figureText)+'</p>':'')+(d.figure?'<div data-protocol-figure="'+safe(d.figure)+'"></div>':'')+
+      (d.equation?'<p><code>'+safe(d.equation)+'</code></p>':'')+orientation:'';
+    const role=d.role&&!d.fields.some(parts=>parts.some(text=>containsExplanation(text,d.role)))?'<h4>シーケンスの役割</h4><p>'+safe(d.role)+'</p>':'';
+    return '<li><details class="protocol-sequence"><summary>'+safe(d.label)+'</summary><div class="protocol-sequence-body">'+notes+role+diagrams+
+      (terms?'<h4>関連MRI用語</h4><p>'+terms+'</p>':'')+
+      (d.references.size?'<h4>参考文献</h4>'+literatureMarkup(d.references):'')+'</div></details></li>';
   }).join('')+'</ol>';
 }
 function protocolDetail(p){
-  const purpose=firstText([p],clinicalFields);
-  const examGoal=purpose||p.explanation||p.purpose;
-  const supplementary=Array.from(new Set([p.details,purpose?p.explanation:''].filter(value=>
-    typeof value==='string'&&value.trim()&&!containsExplanation(examGoal,value)).map(value=>value.trim())));
-  return '<h3>臨床的な検査目的</h3><p>'+safe(examGoal)+'</p>'+renderSequenceList(p)+
-    '<h3>撮像時の注意点・補足</h3>'+ (supplementary.length?supplementary.map(value=>'<p>'+safe(value)+'</p>').join(''):'<p>施設の承認済み手順を確認してください。</p>')+
-    protocolGuideLink(p)+referenceMarkup(p.reference,'images')+referenceMarkup(p.reference,'literature');
+  const published=publicProtocol(p);
+  const notes=protocolDescriptionBlocks(p.details), explanation=protocolDescriptionBlocks(p.explanation);
+  const explicit=firstText([p],clinicalFields)||notes.clinical||explanation.clinical;
+  const clean=text=>String(text||'').replace(/https?:\/\/[^\s<>"）】、。]+/g,'').trim();
+  const examGoal=clean(explicit)||clean(explanation.unlabeled)||publicProtocolContext[published?.[0]]?.purpose||p.purpose;
+  const raw=[notes.unlabeled,notes.notes,explanation.notes,explicit?explanation.unlabeled:''];
+  const supplementary=Array.from(new Set(raw.flatMap(value=>clean(value).split(/\n|(?<=。)/)).map(value=>value.trim())
+    .filter(value=>explanationKey(value)&&!/^(参考文献|文献|出典)[：:]?$/.test(value)&&!containsExplanation(examGoal,value))));
+  const refs=clinicalLinks([p.clinicalReferences,p.clinical_references,p.details,p.explanation,...raw,published?.[1].references]);
+  const current=normalizeReference(p.reference);
+  if(current?.literatureUrl)refs.delete(current.literatureUrl);
+  const currentLiterature=referenceMarkup(p.reference,'literature');
+  const literature=refs.size?(currentLiterature?currentLiterature.replace('</details>',literatureMarkup(refs)+'</details>'):
+    '<details class="protocol-references"><summary>参考文献</summary>'+literatureMarkup(refs)+'</details>'):currentLiterature;
+  return '<h3>臨床的な検査目的</h3><p>'+safe(examGoal)+'</p>'+renderSequenceList(p,published)+
+    '<h3>撮像時の注意点・補足</h3>'+(supplementary.length?supplementary.map(value=>'<p>'+safe(value)+'</p>').join(''):'<p>施設の承認済み手順を確認してください。</p>')+
+    referenceMarkup(p.reference,'images')+literature+protocolGuideLink(published);
 }
-function protocolGuideLink(p){const guide=DEFAULT_PROTOCOLS.find(d=>d.id===p.id);if(!guide)return'';return'<div class="protocol-guide-link"><a href="./protocol-guide-v2.html#guide-'+safe(guide.id)+'">公開登録時の構成と原理を見る ↗</a></div>'}
+function protocolGuideLink(published){
+  return published?'<div class="protocol-guide-link"><a href="./protocol-guide-v2.html#guide-'+safe(published[0])+'">公開登録時の構成と原理を見る ↗</a></div>':'';
+}
+document.addEventListener('toggle',event=>{
+  const sequence=event.target;
+  if(!sequence.matches?.('.protocol-sequence'))return;
+  const figure=sequence.querySelector('[data-protocol-figure]');
+  if(!figure)return;
+  if(sequence.open&&!figure.childNodes.length)figure.stopAnimation=mriFigures.mount(figure,figure.dataset.protocolFigure);
+  else if(!sequence.open)figure.stopAnimation?.();
+},true);
 function filterFacilityProtocols(){
   const query=norm($('facilityQuery').value.trim());
   const cards=[...$('protocolList').querySelectorAll('[data-protocol]')];
@@ -224,18 +342,21 @@ function canReplaceDraft(){
   catch{return confirm('施設プロトコルの入力欄を置き換えますか？');}
 }
 function editProtocol(id){const p=protocols.find(x=>x.id===id);if(!p||!canReplaceDraft())return;clearEdit();$('facilityEditor').open=true;editingId=id;$('pPurpose').value=p.purpose;$('pRegion').value=p.region;$('pDepartment').value=p.department||'';sequenceDraft=(p.sequences||[]).map((sequence,i)=>{
-  const description=p.sequenceExplanations?.[i];
-  return {name:sequenceName(sequence),explanation:typeof description==='string'?description:firstText([description,sequence],['explanation','description']),
-    ...(typeof sequence==='object'&&sequence?{sequence}:{}),...(typeof description==='object'&&description?{description}:{})};
+  const description=sequenceEntry(p.sequenceExplanations,p,i);
+  return {name:sequenceName(sequence),explanation:firstText([description,sequence],['userExplanation'])||(typeof description==='string'?description:firstText([description,sequence],['explanation','description'])),
+    ...(typeof sequence==='object'&&sequence?{sequence}:{}),...(description!==undefined?{description}:{})};
 });renderSequenceDraft();$('pExplanation').value=p.explanation||'';$('pDetails').value=p.details||'';const ref=normalizeReference(p.reference)||{};referenceImagesDraft=(ref.images||[]).map(x=>({...x,id:crypto.randomUUID(),file:null,localImageIds:localIdsForReference(x),draftImageIds:[]}));$('pLiteratureTitle').value=ref.literatureTitle||'';$('pLiteratureUrl').value=ref.literatureUrl||'';renderReferenceDraft();$('saveProtocol').textContent='変更を保存';$('cancelEdit').classList.remove('hidden');saveRegistrationDraft();$('pPurpose').focus()}
 function clearEdit(){editingId=null;const referencedImageIds=savedReferenceImageIds();referenceImagesDraft.forEach(x=>{if(x.previewUrl)URL.revokeObjectURL(x.previewUrl);(x.draftImageIds||[]).forEach(id=>{if(!referencedImageIds.has(id))deleteLocalReferenceImage(id)})});referenceImagesDraft=[];localStorage.removeItem(DRAFT_KEY);$('protocolForm').reset();sequenceDraft=[{name:'',explanation:''}];renderSequenceDraft();renderReferenceDraft();$('protocolImageReviewBox').classList.add('hidden');$('protocolImageReview').value='';$('protocolImageStatus').textContent='';$('saveProtocol').textContent='プロトコルを保存';$('cancelEdit').classList.add('hidden')}
 function deleteProtocolImages(p){const ref=normalizeReference(p?.reference),retained=savedReferenceImageIds();(ref?.images||[]).flatMap(localIdsForReference).filter(id=>!retained.has(id)).forEach(deleteLocalReferenceImage)}function deleteProtocol(id){if(!confirm('このプロトコルを削除しますか？'))return;const old=protocols.find(p=>p.id===id);protocols=protocols.filter(p=>p.id!==id);persist();if(old)deleteProtocolImages(old)}
-$('protocolForm').addEventListener('input',saveRegistrationDraft);$('protocolForm').addEventListener('change',saveRegistrationDraft);$('protocolForm').addEventListener('submit',async e=>{e.preventDefault();const seqItems=sequenceDraft.filter(x=>x.name.trim());if(!seqItems.length){alert('シーケンスを1つ以上入力してください。');return}const hasNewImages=referenceImagesDraft.some(x=>x.file);if(hasNewImages&&!confirm('院内画像はPACSで匿名化し、施設の許可を得たものですか？画像はこの端末にだけ保存されます。続けますか？'))return;const previousProtocols=protocols.slice(), id=editingId||crypto.randomUUID(),oldProtocol=protocols.find(p=>p.id===id),oldRef=normalizeReference(oldProtocol?.reference),newLocalIds=[];try{const images=[];for(const x of referenceImagesDraft){const title=x.title.trim().slice(0,160),url=httpsUrl(x.url),imageUrl=httpsUrl(x.imageUrl),localImageIds=localIdsForReference(x);if(x.file){const localImageId=crypto.randomUUID();await saveLocalReferenceImage(localImageId,x.file);newLocalIds.push(localImageId);localImageIds.push(localImageId)}if(title||url||imageUrl||localImageIds.length)images.push({title:title||'参考画像',description:x.description,sequence:x.sequence,photoDetails:referencePhotoDetails(x),url,imageUrl,localImageIds,localImageId:localImageIds[0]||''})}const first=images[0]||{},reference=normalizeReference({images,title:first.title,url:first.url||first.imageUrl,imageUrl:first.imageUrl,localImageId:first.localImageId,literatureTitle:$('pLiteratureTitle').value.trim(),literatureUrl:$('pLiteratureUrl').value.trim(),note:oldRef?.note});const item={...oldProtocol,id,purpose:$('pPurpose').value.trim().slice(0,300),region:$('pRegion').value,department:$('pDepartment').value.trim().slice(0,120),sequences:seqItems.map(x=>x.sequence?{...x.sequence,name:x.name.trim()}:x.name.trim()).slice(0,40),sequenceExplanations:seqItems.map(x=>x.description?{...x.description,explanation:x.explanation.trim().slice(0,2000)}:x.explanation.trim().slice(0,2000)).slice(0,40),explanation:$('pExplanation').value.trim().slice(0,4000),details:$('pDetails').value.trim().slice(0,4000),reference};if(editingId)protocols=protocols.map(p=>p.id===editingId?item:p);else protocols.push(item);persist();const retained=new Set(images.flatMap(localIdsForReference));(oldRef?.images||[]).flatMap(localIdsForReference).forEach(id=>{if(!retained.has(id)&&!savedReferenceImageIds().has(id))deleteLocalReferenceImage(id)});clearEdit()}catch(err){protocols=previousProtocols;newLocalIds.forEach(deleteLocalReferenceImage);alert('院内画像を端末に保存できませんでした。画像サイズとブラウザーの空き容量を確認してください。');console.error(err)}});
+$('protocolForm').addEventListener('input',saveRegistrationDraft);$('protocolForm').addEventListener('change',saveRegistrationDraft);$('protocolForm').addEventListener('submit',async e=>{e.preventDefault();const seqItems=sequenceDraft.filter(x=>x.name.trim());if(!seqItems.length){alert('シーケンスを1つ以上入力してください。');return}const hasNewImages=referenceImagesDraft.some(x=>x.file);if(hasNewImages&&!confirm('院内画像はPACSで匿名化し、施設の許可を得たものですか？画像はこの端末にだけ保存されます。続けますか？'))return;const previousProtocols=protocols.slice(), id=editingId||crypto.randomUUID(),oldProtocol=protocols.find(p=>p.id===id),oldRef=normalizeReference(oldProtocol?.reference),newLocalIds=[];try{const images=[];for(const x of referenceImagesDraft){const title=x.title.trim().slice(0,160),url=httpsUrl(x.url),imageUrl=httpsUrl(x.imageUrl),localImageIds=localIdsForReference(x);if(x.file){const localImageId=crypto.randomUUID();await saveLocalReferenceImage(localImageId,x.file);newLocalIds.push(localImageId);localImageIds.push(localImageId)}if(title||url||imageUrl||localImageIds.length)images.push({title:title||'参考画像',description:x.description,sequence:x.sequence,photoDetails:referencePhotoDetails(x),url,imageUrl,localImageIds,localImageId:localImageIds[0]||''})}const first=images[0]||{},reference=normalizeReference({images,title:first.title,url:first.url||first.imageUrl,imageUrl:first.imageUrl,localImageId:first.localImageId,literatureTitle:$('pLiteratureTitle').value.trim(),literatureUrl:$('pLiteratureUrl').value.trim(),note:oldRef?.note});const item={...oldProtocol,id,purpose:$('pPurpose').value.trim().slice(0,300),region:$('pRegion').value,department:$('pDepartment').value.trim().slice(0,120),sequences:seqItems.map(x=>x.sequence?{...x.sequence,name:x.name.trim()}:x.name.trim()).slice(0,40),sequenceExplanations:seqItems.map(x=>{
+  if(Object.hasOwn(x,'userExplanation'))return {...(typeof x.description==='object'?x.description:{}),explanation:typeof x.description==='string'?x.description:x.description?.explanation||'',userExplanation:x.userExplanation.trim().slice(0,2000)};
+  return x.description??x.explanation.trim().slice(0,2000);
+}).slice(0,40),explanation:$('pExplanation').value.trim().slice(0,4000),details:$('pDetails').value.trim().slice(0,4000),reference};if(editingId)protocols=protocols.map(p=>p.id===editingId?item:p);else protocols.push(item);persist();const retained=new Set(images.flatMap(localIdsForReference));(oldRef?.images||[]).flatMap(localIdsForReference).forEach(id=>{if(!retained.has(id)&&!savedReferenceImageIds().has(id))deleteLocalReferenceImage(id)});clearEdit()}catch(err){protocols=previousProtocols;newLocalIds.forEach(deleteLocalReferenceImage);alert('院内画像を端末に保存できませんでした。画像サイズとブラウザーの空き容量を確認してください。');console.error(err)}});
 $('cancelEdit').onclick=clearEdit;
 $('deleteAllBtn').onclick=()=>{if(protocols.length&&confirm('登録した施設プロトコルをすべて削除しますか？')){const previous=protocols;protocols=[];persist();previous.forEach(deleteProtocolImages)}};
 $('exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify({format:'imaging-assist-mri',version:1,protocols},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='imaging-assist-mri-protocols.json';a.click();URL.revokeObjectURL(a.href)};
 $('importBtn').onclick=()=>$('backupInput').click();
-$('backupInput').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{const obj=JSON.parse(await file.text()),items=Array.isArray(obj)?obj:obj.protocols;if(!Array.isArray(items)||!items.every(p=>p&&typeof (p.purpose||p.name)==='string'&&typeof p.region==='string'))throw Error();if(!confirm(items.length+'件のデータを読み込み、現在の登録に追加しますか？'))return;protocols=[...protocols,...items.map(p=>({...p,id:crypto.randomUUID(),purpose:String(p.purpose||p.name).slice(0,300),region:p.region,department:typeof p.department==='string'?p.department.slice(0,120):'',sequences:Array.isArray(p.sequences)?p.sequences:(Array.isArray(p.keywords)?p.keywords.filter(x=>typeof x==='string').slice(0,40):[]),sequenceExplanations:Array.isArray(p.sequenceExplanations)?p.sequenceExplanations:[],explanation:typeof p.explanation==='string'?p.explanation.slice(0,4000):'',details:typeof p.details==='string'?p.details.slice(0,4000):'',reference:normalizeReference(p.reference)}))];persist();alert('読み込みました。')}catch{alert('形式を確認できませんでした。MRI AssistのバックアップJSONを選んでください。')}};
+$('backupInput').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{const obj=JSON.parse(await file.text()),items=Array.isArray(obj)?obj:obj.protocols;if(!Array.isArray(items)||!items.every(p=>p&&typeof (p.purpose||p.name)==='string'&&typeof p.region==='string'))throw Error();if(!confirm(items.length+'件のデータを読み込み、現在の登録に追加しますか？'))return;protocols=[...protocols,...items.map(p=>({...p,id:crypto.randomUUID(),purpose:String(p.purpose||p.name).slice(0,300),region:p.region,department:typeof p.department==='string'?p.department.slice(0,120):'',sequences:Array.isArray(p.sequences)?p.sequences:(Array.isArray(p.keywords)?p.keywords.filter(x=>typeof x==='string').slice(0,40):[]),sequenceExplanations:p.sequenceExplanations&&typeof p.sequenceExplanations==='object'?p.sequenceExplanations:[],explanation:typeof p.explanation==='string'?p.explanation.slice(0,4000):'',details:typeof p.details==='string'?p.details.slice(0,4000):'',reference:normalizeReference(p.reference)}))];persist();alert('読み込みました。')}catch{alert('形式を確認できませんでした。MRI AssistのバックアップJSONを選んでください。')}};
 $('searchBtn').onclick=()=>findCandidates();$('request').addEventListener('input',()=>{lastTerms=[];$('termBox').classList.add('hidden')});
 $('clearBtn').onclick=()=>{lastSearch=null;queueMicrotask(storeRequestSession);stopRequestCamera();$('requestOcrText').value='';$('requestOcrReview').classList.add('hidden');$('request').value='';$('region').value='';lastTerms=[];$('results').className='empty';$('results').textContent='依頼内容を入力して検索してください。プロトコル未登録の場合、候補は表示されません。';$('status').textContent='';$('termBox').classList.add('hidden')};
 function setTab(which){

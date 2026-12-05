@@ -1,6 +1,6 @@
 'use strict';
 const mriRelease = {
-  "version": "2.0.0-a9d15407",
+  "version": "2.0.0-45709837",
   "assets": {
     "assist.css": "e8a197fde12009aef9d9a7825d777b2fd5a1839642a8fcc318b8926da8f77824",
     "backup-ui.js": "3b99b12113c79d015f531fe5219f719d01359cc94aae2eb37051f3efae94d3c9",
@@ -16,7 +16,7 @@ const mriRelease = {
     "console.js": "18b502d153d39ad3bdbd43eeecefa0d1ee6955bfc972176b1074cc2b03ebb59e",
     "figures.js": "7ca5d2c09bd2e9c04fc0c72b0a3e96566e7e2e28618bd5a10f9733910f40b5a0",
     "guide.js": "5064f879af2b5a06e66da50d37ceabd897a66279841c9b0155f73f1b214264f1",
-    "index.html": "3faf0c0e7fa65f33e63670016de889c67b98a356a1a7139ecadde0348f38fe33",
+    "index.html": "0c4f109ae13bddc8849174b0bacc5fdfc6fef52a26977cee363557c22c278bd1",
     "kspace.js": "5837d7e19382cd9865c1bfb30913a1ddcfd7cc88c025db9eae94491c9471b30a",
     "lab.js": "77450d3533fb2987d0c300c9efb2b8598e1b33c4be11b18df3aac5beebc31393",
     "learning.html": "fd6ef141e248393fceeff108e0bf1b68fcd2d08f8c3bdaa616ee3dd6a83d19d6",
@@ -26,6 +26,8 @@ const mriRelease = {
     "models.js": "7d2be3309935678f226e05bc75fe1d68704613086ca9ef254c811d6b48c962e2",
     "parameter-data.js": "3ab1871f1efe21225e37ca96f4aeab5b0e930f7ea52289b0a5e6e235c10a9261",
     "protocol-data.js": "b6566e826a735e1e2943dc7bb8104af28d67270b5cef85927e6645bbbf84b91d",
+    "protocol-detail-data.js": "83b65fbf6384ac9e0dcea5acd907bcd66a24ca6a208ae3abef094dc0b1345521",
+    "protocol-explanations.js": "c3d72380604d417dcb10a2c6acd7ef5bcbaac2bd43bc9abb1890db9fc6e58185",
     "protocol-guide-v2.css": "ac00ef8a779a0763ed6e492f4c078a90f5869040f1de3284684f3c6b1aa5de45",
     "protocol-guide-v2.html": "124100badd4b5aa79eacba4088f621c2fd206ff65f8096d47eaea494ec3aa7b4",
     "protocol-guide.css": "f72e13af0b98bacc460d18fa93c473627affc6c067c16cb51a00b83aeedb7ca6",
@@ -37,6 +39,6 @@ const mriRelease = {
     "term-data.js": "0f80150d48944bdc968d035b2e199b3278f6671f0a41879d092be35cffd4d9ed",
     "term-panel.js": "093918fa3e6b2e8e8e81cd42efe7fa7cde4fe9dce2d6511aaa2f12039a6d6457",
     "workflow.css": "1a53a0e3243ded4d45084e8fa6f3822f9fdfe72677874ce9111e4f2066b7ee92",
-    "workflow.js": "8daaeef122847e8d8536d31952ec091592508fd25bbb67ba971f9ac923f7b193"
+    "workflow.js": "fc6c75685d246a2521c0b3d2ef3f7e920b0e37b0e60e783c3ad5cc718739a6d1"
   }
 };
