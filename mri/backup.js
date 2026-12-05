@@ -1,10 +1,11 @@
 'use strict';
 
 const mriBackup = (() => {
-  const keys=['protocols.v1','protocolDraft.v1','workerUrl.v1','slideDataVersion.v1','library.v1','learningProgress.v1'];
+  const keys=['protocols.v1','protocolDraft.v1','workerUrl.v1','slideDataVersion.v1','library.v1','learningProgress.v1','textSize.v1'];
   const prefix='imagingAssistMRI.';
   const format='mri-assist-complete';
   const version=1;
+  const isComplete=backup=>backup?.format===format;
   const imageTypes=new Set(['image/jpeg','image/png','image/webp','image/gif','image/avif']);
   const isObject=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
   function visitReferences(value,visit){
@@ -23,7 +24,7 @@ const mriBackup = (() => {
   }
   function validate(backup){
     if(!isObject(backup)||backup.format!==format||backup.version!==version||!isObject(backup.storage)||!Array.isArray(backup.images))throw Error('完全バックアップ v1 の形式が必要です。');
-    if(keys.some(key=>key!=='learningProgress.v1'&&!Object.hasOwn(backup.storage,key)))throw Error('保存項目が不足しています。');
+    if(keys.some(key=>!['learningProgress.v1','textSize.v1'].includes(key)&&!Object.hasOwn(backup.storage,key)))throw Error('保存項目が不足しています。');
     const storage={};
     for(const key of keys){
       const value=backup.storage[key]??null;
@@ -33,6 +34,9 @@ const mriBackup = (() => {
         const url=new URL(value);
         if(!['http:','https:'].includes(url.protocol)||url.username||url.password)throw Error('Worker URLが不正です。');
         storage[key]=url.origin;
+      }else if(key==='textSize.v1'){
+        if(!['14','16','18','20'].includes(value))throw Error('文字サイズの設定が不正です。');
+        storage[key]=value;
       }else if(key==='slideDataVersion.v1'){
         if(!/^\d+$/.test(value))throw Error('初期プロトコルのバージョンが不正です。');
         storage[key]=value;
@@ -99,10 +103,10 @@ const mriBackup = (() => {
       for(const key of keys)if(local.getItem(prefix+key)!==previous[key])throw Error('他の画面で保存内容が変更されました。再度お試しください。');
       writing=true;
       for(const key of keys){
-        if(key==='learningProgress.v1'&&!Object.hasOwn(backup.storage,key))continue;
+        if(['learningProgress.v1','textSize.v1'].includes(key)&&!Object.hasOwn(backup.storage,key))continue;
         const value=storage[key];
         if(value===null)local.removeItem(prefix+key);
-        else local.setItem(prefix+key,['workerUrl.v1','slideDataVersion.v1'].includes(key)?value:JSON.stringify(value));
+        else local.setItem(prefix+key,['workerUrl.v1','slideDataVersion.v1','textSize.v1'].includes(key)?value:JSON.stringify(value));
       }
     }catch(error){
       // Only roll back values modified by this restore operation.
@@ -126,6 +130,50 @@ const mriBackup = (() => {
     }
     return result;
   }
+  // Restore missing Blobs under IDs already used by the current protocols.
+  // Only stable protocol IDs and unambiguous, ordered image groups are paired.
+  async function recoverImages(db,backup,local=localStorage){
+    const {storage,images}=validate(backup);
+    const available=new Set(await transaction(db,'readonly',store=>store.getAllKeys()));
+    const before=Object.fromEntries(['protocols.v1','protocolDraft.v1'].map(key=>[key,local.getItem(prefix+key)]));
+    const referenced=currentReferences(local);
+    const aliases=new Map(),ambiguous=new Set();
+    function ids(group){
+      const entries=Array.isArray(group?.localImageIds)?group.localImageIds.filter(id=>typeof id==='string'&&id):[];
+      return [...new Set(entries.length?entries:group?.localImageId?[group.localImageId]:[])];
+    }
+    const groups=ref=>Array.isArray(ref?.images)&&ref.images.length?ref.images:ids(ref).length?[ref]:[];
+    const source=storage['protocols.v1']||[];
+    for(const current of JSON.parse(before['protocols.v1']||'[]')){
+      if(typeof current.id!=='string'||!current.id)continue;
+      const matches=source.filter(p=>p.id===current.id&&p.region===current.region);
+      if(matches.length!==1)continue;
+      const a=groups(current.reference),b=groups(matches[0].reference);
+      if(a.length!==b.length)continue;
+      a.forEach((group,index)=>{
+        const old=b[index],targets=ids(group),original=ids(old);
+        // Require the group label, sequence assignment and photo metadata to match.
+        if(group.title!==old.title||(group.sequence||'')!==(old.sequence||'')||targets.length!==original.length)return;
+        const meta=(entry,id)=>{const item=entry.photoDetails?.find?.(photo=>photo.id===id);return [item?.title||'',item?.description||'',item?.sequence||''];};
+        if(!targets.every((id,i)=>JSON.stringify(meta(group,id))===JSON.stringify(meta(old,original[i]))))return;
+        for(const [i,id] of targets.entries()){
+          if(aliases.has(id)&&aliases.get(id)!==original[i])ambiguous.add(id);
+          else aliases.set(id,original[i]);
+        }
+      });
+    }
+    const missing=[...referenced].filter(id=>!available.has(id));
+    const entries=missing.flatMap(id=>{
+      if(ambiguous.has(id))return [];
+      const original=aliases.get(id)||id;
+      const blob=images.get(original);
+      return blob?[{id,blob}]:[];
+    });
+    for(const [key,value] of Object.entries(before))if(local.getItem(prefix+key)!==value)throw Error('登録内容が変更されました。もう一度実行してください。');
+    if(entries.length)await transaction(db,'readwrite',store=>{for(const item of entries)store.add(item);});
+    const result=await inspectImages(db,local);
+    return {recovered:entries.length,remaining:result.missing.length};
+  }
   async function inspectImages(db,local=localStorage){
     const ids=await transaction(db,'readonly',store=>store.getAllKeys()),referenced=currentReferences(local),available=new Set(ids);
     return {orphaned:ids.filter(id=>!referenced.has(id)),missing:[...referenced].filter(id=>!available.has(id)),total:ids.length};
@@ -146,5 +194,5 @@ const mriBackup = (() => {
       tx.onabort=()=>reject(error||tx.error||Error('削除処理が中断されました。'));
     });
   }
-  return {create,restore,validate,inspectImages,removeUnused};
+  return {isComplete,create,restore,validate,inspectImages,removeUnused,recoverImages};
 })();

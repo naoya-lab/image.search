@@ -1,11 +1,11 @@
 :root{color-scheme:light;--ink:#17283c;--muted:#50647b;--blue:#214f8c;--line:#d5e1ee;--paper:#fff;--back:#f3f6fb}
 *{box-sizing:border-box}
-body{font:16px/1.65 system-ui,-apple-system,sans-serif;color:var(--ink);background:var(--back);overflow-wrap:anywhere}
+body{font:1rem/1.65 system-ui,-apple-system,sans-serif;color:var(--ink);background:var(--back);overflow-wrap:anywhere}
 [hidden]{display:none!important}
-h1{font-size:22px;line-height:1.4}
-h2,h3{font-size:18px;line-height:1.45}
-small,.micro,.sub,.caption,.meta,.caution{font-size:14px;line-height:1.6}
-button,select,input:not([type=checkbox]),textarea{min-height:44px;font-size:16px;max-width:100%}
+h1{font-size:1.375rem;line-height:1.4}
+h2,h3{font-size:1.125rem;line-height:1.45}
+small,.micro,.sub,.caption,.meta,.caution{font-size:0.875rem;line-height:1.6}
+button,select,input:not([type=checkbox]),textarea{min-height:44px;font-size:1rem;max-width:100%}
 textarea,select{min-width:0}
 a{color:var(--blue)}
 button,summary{cursor:pointer}
@@ -16,19 +16,19 @@ button,summary{cursor:pointer}
 .home-grid,.learn-grid,.compare-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%, 250px),1fr))}
 .home-grid a,.learn-card{display:block;padding:18px;border:1px solid var(--line);border-radius:14px;background:var(--paper);text-decoration:none;color:var(--ink)}
 .home-grid strong,.home-grid small{display:block}
-.home-grid strong{font-size:18px;color:var(--blue)}
+.home-grid strong{font-size:1.125rem;color:var(--blue)}
 .home-grid small{color:var(--muted)}
 .guide .diagram{flex-wrap:wrap;overflow:visible;gap:8px}
 .guide.vertical-diagrams .diagram{flex-direction:column}
 .guide.vertical-diagrams .diagram .arrow{transform:rotate(90deg)}
 .guide .diagram .node{min-width:0;max-width:100%;flex:0 1 auto}
-.guide .diagram .node b{font-size:14px}
+.guide .diagram .node b{font-size:0.875rem}
 .guide .p{scroll-margin-top:12px}
 .guide .toolbar{position:static;display:flex;flex-wrap:wrap;gap:8px}
 .guide .toolbar input{width:auto;flex:1 1 220px;min-width:0}
 .guide-layout{display:inline-flex;align-items:center;min-height:44px;gap:8px}
 .guide .term-button{display:inline;background:none;border:0;border-bottom:1px dashed var(--blue);padding:0;color:var(--blue);font:inherit;font-weight:700}
-.guide .eq-explainer p,.guide .eq-explainer code,.guide .eq-explainer a,.guide .eq-explainer>summary{font-size:14px}
+.guide .eq-explainer p,.guide .eq-explainer code,.guide .eq-explainer a,.guide .eq-explainer>summary{font-size:0.875rem}
 .guide summary:not(.term-inline summary){min-height:44px}
 .learn-shell{max-width:960px;margin:auto;padding:16px}
 .learn-card{margin-bottom:14px}
@@ -38,10 +38,10 @@ button,summary{cursor:pointer}
 .term-sheet{position:fixed;inset:auto 0 0;width:min(100%,760px);max-width:100%;max-height:83vh;margin:0 auto;padding:16px 16px max(16px,env(safe-area-inset-bottom));border:1px solid #aabed8;border-radius:18px 18px 0 0;color:var(--ink);overflow:auto}
 .term-sheet::backdrop{background:#0e203c66}
 .sheet-actions{display:flex;gap:8px;justify-content:flex-end}
-.term-sheet h2{margin-top:8px;font-size:22px}
+.term-sheet h2{margin-top:8px;font-size:1.375rem}
 .term-sheet dt,.metric dt{font-weight:700}
 .term-sheet dd{margin:0 0 8px}
-.equation{display:block;background:#edf4ff;padding:12px;border-radius:8px;font:16px/1.65 ui-monospace,monospace}
+.equation{display:block;background:#edf4ff;padding:12px;border-radius:8px;font:1rem/1.65 ui-monospace,monospace}
 .figure canvas{display:block;width:100%;height:auto;background:#f5f9ff;border:1px solid var(--line);border-radius:10px}
 .figure{margin:16px 0}
 .compare-grid figure{margin:0}
@@ -52,7 +52,7 @@ button,summary{cursor:pointer}
 .warning{border-left:4px solid #bd6617;background:#fff2df;padding:10px}
 .app-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .workflow .panel>*{min-width:0}
-.workflow .card h1{font-size:22px}
+.workflow .card h1{font-size:1.375rem}
 .workflow .result h3{margin:0}
 .workflow .sequence-diagram{display:flex;flex-wrap:wrap;gap:8px;padding:0;list-style:none}
 .workflow .sequence-diagram li{background:#e4eefb;padding:6px 10px;border-radius:8px}
@@ -79,15 +79,15 @@ button,summary{cursor:pointer}
 .workflow .app-home>p{margin-top:0;color:var(--muted)}
 .workflow button:disabled{opacity:.55;cursor:default}
 .reference-photo{margin:0;min-width:0}
-.reference-photo figcaption,.photo-fields{font-size:14px}
+.reference-photo figcaption,.photo-fields{font-size:0.875rem}
 .workflow .reference-thumb:has(.photo-fields[open]){width:100%}
 .workflow .reference-photo img{width:100%;max-width:220px}
 .workflow .reference-photo{width:min(100%,220px)}
-.workflow details summary{font-size:15px;min-height:44px}
+.workflow details summary{font-size:0.9375rem;min-height:44px}
 .photo-fields summary{min-height:44px}
 .facility-editor{background:#f6f9fd;border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:0 0 14px}
-.workflow .facility-editor>summary{font-size:16px}
-.app-version{display:flex;flex-wrap:wrap;align-items:center;gap:8px;max-width:1000px;margin:16px auto;padding:8px 12px;font-size:13px;color:#314962}
+.workflow .facility-editor>summary{font-size:1rem}
+.app-version{display:flex;flex-wrap:wrap;align-items:center;gap:8px;max-width:1000px;margin:16px auto;padding:8px 12px;font-size:0.8125rem;color:#314962}
 .app-version button{min-height:44px;padding:6px 10px}
 .workflow .protocol-content h3,.workflow .result h3{margin:10px 0 4px}
 .workflow .protocol-content h3+p,.workflow .result h3+p{margin:0 0 6px}
@@ -98,5 +98,26 @@ button,summary{cursor:pointer}
 .workflow .protocol-sequence summary::after{content:'＋';flex:none;color:#24568e}
 .workflow .protocol-sequence[open] summary::after{content:'−'}
 .workflow .protocol-sequence-body{padding:4px 10px 8px;border-top:1px solid #c4d8f2;background:#f4f8fe}
-.workflow .protocol-sequence-body h4{font-size:14px;margin:4px 0 0}
+.workflow .protocol-sequence-body h4{font-size:0.875rem;margin:4px 0 0}
 .workflow .protocol-sequence-body p{white-space:pre-line;margin:0 0 4px}
+
+/* Typography sizes derive from the user's root text size. Default root is 16px. */
+:root{font-size:16px;--mri-text:1rem;--mri-sequence:1.125rem;--mri-detail-heading:1.0625rem;--mri-reference:0.9375rem;--mri-note:0.875rem;--mri-line-height:1.75;--mri-secondary-text:#40546a}
+:root[data-mri-text-size="14"]{font-size:14px}
+:root[data-mri-text-size="18"]{font-size:18px}
+:root[data-mri-text-size="20"]{font-size:20px}
+body{font-size:var(--mri-text);line-height:var(--mri-line-height)}
+.workflow .protocol-sequence summary,.guide .diagram .node b{font-size:var(--mri-sequence)}
+.workflow .protocol-sequence-body h4,.workflow .protocol-content h3,.workflow .result h3,.term-sheet h3,.console-detail h3{font-size:var(--mri-detail-heading);line-height:1.45;margin-block:.55em .25em}
+.workflow .protocol-sequence-body p,.workflow .protocol-content>p,.workflow .result>p,.term-sheet p,.term-sheet dd,.learn-card p,.console-detail p,.console-detail dd,.console-detail li:not(.console-stack span){color:var(--ink);font-size:var(--mri-text);line-height:var(--mri-line-height)}
+.workflow .reference-photo figcaption,.workflow .reference-card p,.workflow .protocol-literature,.workflow .reference-actions a,.term-sheet ul,.guide footer,.console-detail section ul{font-size:var(--mri-reference);line-height:var(--mri-line-height)}
+.workflow .micro,.workflow .status,.workflow .sub,.guide .caption,.guide .meta,.guide small,.app-version{font-size:var(--mri-note);color:var(--mri-secondary-text);line-height:var(--mri-line-height)}
+.workflow .protocol-sequence-body>.micro{display:block;margin-top:.1em}
+.console-shell .console-impact li,.console-shell .console-metrics div{font-size:var(--mri-text);line-height:var(--mri-line-height)}
+.mri-text-size-control{display:inline-flex;align-items:center;gap:.35rem;font-size:var(--mri-note);flex-wrap:wrap}
+.mri-text-size-control select{max-width:100%;font-size:max(16px,1rem)}
+input:not([type=checkbox]),textarea,select{font-size:max(16px,1rem)}
+.protocol-image-count{margin-inline-start:.35rem;font-size:var(--mri-note);color:var(--mri-secondary-text)}
+.workflow .protocol>summary{flex-wrap:wrap}
+.reference-image-status{background:#fff2ed;color:#762817;padding:.4rem .5rem;border-radius:6px;overflow-wrap:anywhere}
+.workflow .reference-image-status p{color:inherit;margin:0 0 .25rem;font-size:var(--mri-note)}

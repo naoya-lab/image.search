@@ -22,9 +22,104 @@ $('addSequence').onclick=()=>{sequenceDraft.push({name:'',explanation:''});rende
 const REFERENCE_DB='imagingAssistMRI.referenceImages.v1';let referenceImagesDraft=[];const localImageUrls=new Map();
 function openReferenceDb(){return new Promise((resolve,reject)=>{const req=indexedDB.open(REFERENCE_DB,1);req.onupgradeneeded=()=>req.result.createObjectStore('images',{keyPath:'id'});req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
 async function saveLocalReferenceImage(id,file){const blob=await compressReferenceImage(file);const db=await openReferenceDb();await new Promise((resolve,reject)=>{const tx=db.transaction('images','readwrite');tx.objectStore('images').put({id,blob});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});db.close()}
-async function getLocalReferenceImage(id){const db=await openReferenceDb();const value=await new Promise((resolve,reject)=>{const req=db.transaction('images','readonly').objectStore('images').get(id);req.onsuccess=()=>resolve(req.result?.blob||null);req.onerror=()=>reject(req.error)});db.close();return value}
+async function getLocalReferenceImage(id){
+  const db=await openReferenceDb();
+  try{
+    return await new Promise((resolve,reject)=>{
+      const request=db.transaction('images','readonly').objectStore('images').get(id);
+      request.onsuccess=()=>resolve(request.result?.blob??null);
+      request.onerror=()=>reject(request.error);
+    });
+  }finally{db.close();}
+}
 async function deleteLocalReferenceImage(id){try{const db=await openReferenceDb();await new Promise((resolve,reject)=>{const tx=db.transaction('images','readwrite');tx.objectStore('images').delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});db.close();const url=localImageUrls.get(id);if(url)URL.revokeObjectURL(url);localImageUrls.delete(id)}catch{}}
-async function loadLocalReferenceImages(root){for(const img of root.querySelectorAll('img[data-local-image-id]')){img.tabIndex=0;const id=img.dataset.localImageId;try{const blob=await getLocalReferenceImage(id);if(!blob)continue;let url=localImageUrls.get(id);if(!url){url=URL.createObjectURL(blob);localImageUrls.set(id,url)}img.src=url}catch{}}}
+const pendingReferenceImages=new Map();
+const referenceImageLoads=new WeakMap();
+function referenceImageUrl(id){
+  if(localImageUrls.has(id))return Promise.resolve(localImageUrls.get(id));
+  if(!pendingReferenceImages.has(id)){
+    pendingReferenceImages.set(id,getLocalReferenceImage(id).then(blob=>{
+      if(blob===null)return null;
+      if(!(blob instanceof Blob)||!blob.size)throw Error('Invalid image record');
+      const url=URL.createObjectURL(blob);
+      localImageUrls.set(id,url);
+      return url;
+    }).finally(()=>pendingReferenceImages.delete(id)));
+  }
+  return pendingReferenceImages.get(id);
+}
+function localImageStatus(img,message,missing=false,reload){
+  const host=img.closest('.reference-photo,.reference-thumb');
+  if(!host)return;
+  let status=host.querySelector('.reference-image-status');
+  if(!status){
+    status=document.createElement('div');
+    status.className='reference-image-status';
+    status.setAttribute('role','status');
+    host.append(status);
+  }
+  status.replaceChildren();
+  status.hidden=!message;
+  img.hidden=Boolean(message);
+  if(!message)return;
+  const text=document.createElement('p');text.textContent=message;status.append(text);
+  const retry=document.createElement('button');
+  retry.type='button';retry.className='secondary';retry.textContent='画像を再読み込み';
+  retry.addEventListener('click',event=>{
+    event.preventDefault();event.stopPropagation();
+    if(reload){reload();return;}
+    const id=img.dataset.localImageId,url=localImageUrls.get(id);
+    if(url){URL.revokeObjectURL(url);localImageUrls.delete(id);}
+    void loadReferenceImage(img);
+  });
+  status.append(retry);
+  if(missing){
+    const diagnose=document.createElement('button');
+    diagnose.type='button';diagnose.className='secondary';diagnose.textContent='画像参照を診断';
+    diagnose.addEventListener('click',event=>{
+      event.preventDefault();event.stopPropagation();
+      setTab('settings');
+      const button=$('scanDataAudit');button.closest('details').open=true;
+      button.click();button.scrollIntoView({block:'center'});
+    });
+    status.append(diagnose);
+  }
+}
+async function loadReferenceImage(img){
+  const id=img.dataset.localImageId;
+  const token={};referenceImageLoads.set(img,token);
+  img.tabIndex=0;
+  localImageStatus(img,'');
+  img.onerror=()=>{if(referenceImageLoads.get(img)===token&&img.isConnected)localImageStatus(img,'画像ファイルを表示できません。形式や画像データを確認してください。');};
+  try{
+    const src=await referenceImageUrl(id);
+    if(referenceImageLoads.get(img)!==token||!img.isConnected)return;
+    if(src)img.src=src;
+    else localImageStatus(img,'参照ID '+id+' の画像がこの端末の保存領域に見つかりません。',true);
+  }catch(error){
+    if(referenceImageLoads.get(img)===token&&img.isConnected)localImageStatus(img,'端末の保存画像を読み込めません。'+(error?.name&&error instanceof DOMException?'（'+error.name+'）':''));
+  }
+}
+function loadExternalReferences(root){
+  for(const img of root.querySelectorAll('[data-remote-reference]')){
+    if(referenceImageLoads.has(img))continue;
+    referenceImageLoads.set(img,{});
+    const failure=()=>{
+      localImageStatus(img,'外部の参考画像を読み込めません。接続または出典元の公開状態を確認してください。',false,()=>{
+        localImageStatus(img,'');
+        img.src=img.dataset.remoteReference;
+      });
+    };
+    img.addEventListener('error',failure);
+    if(img.complete&&!img.naturalWidth)failure();
+  }
+}
+async function loadLocalReferenceImages(root){
+  loadExternalReferences(root);
+  const images=[...root.querySelectorAll('img[data-local-image-id]')];
+  // Bound IndexedDB access while allowing one broken image to fail independently.
+  for(let index=0;index<images.length;index+=8)await Promise.all(images.slice(index,index+8).map(loadReferenceImage));
+}
 function compressReferenceImage(file){return new Promise((resolve,reject)=>{const url=URL.createObjectURL(file),image=new Image();image.onload=()=>{URL.revokeObjectURL(url);const scale=Math.min(1,1800/Math.max(image.naturalWidth,image.naturalHeight)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('圧縮に失敗しました')),'image/jpeg',.88)};image.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('画像を読み込めません'))};image.src=url})}
 let referenceCameraStream=null,activeReferenceCameraId=null;
 function stopReferenceCamera(){if(referenceCameraStream){referenceCameraStream.getTracks().forEach(track=>track.stop());referenceCameraStream=null}if(activeReferenceCameraId){const row=document.querySelector('[data-reference-id="'+activeReferenceCameraId+'"]');if(row){const video=row.querySelector('.reference-camera-video');if(video)video.srcObject=null;row.querySelector('[data-reference-camera-panel]')?.classList.add('hidden')}}activeReferenceCameraId=null}
@@ -107,15 +202,30 @@ function referencePhotoFields(item,imageId,index){
   details.querySelector('[data-move-photo="1"]').disabled=index===item.localImageIds.length-1;
   return details;
 }
-function normalizeReference(v){if(!v||typeof v!=='object')return null;const literatureUrl=httpsUrl(v.literatureUrl),rawImages=Array.isArray(v.images)?v.images:((v.url||v.imageUrl||v.localImageId||v.localImageIds)?[{title:v.title,url:v.url,imageUrl:v.imageUrl,localImageId:v.localImageId,localImageIds:v.localImageIds}]:[]),images=rawImages.filter(x=>x&&typeof x==='object').map(x=>{const localImageIds=localIdsForReference(x);return{title:String(x.title||'参考画像').slice(0,160),photoDetails:referencePhotoDetails(x),description:String(x.description||'').slice(0,600),sequence:String(x.sequence||'').slice(0,160),url:httpsUrl(x.url),imageUrl:httpsUrl(x.imageUrl),localImageIds,localImageId:localImageIds[0]||''}}).filter(x=>x.url||x.imageUrl||x.localImageIds.length||x.title);if(!images.length&&!literatureUrl)return null;const first=images[0]||{};return{images,title:first.title||'',url:first.url||first.imageUrl||'',imageUrl:first.imageUrl||'',localImageId:first.localImageId||'',note:String(v.note||'').slice(0,500),literatureTitle:String(v.literatureTitle||'').slice(0,240),literatureUrl}}
+function normalizeReference(v){
+  if(!v||typeof v!=='object')return null;
+  const literatureUrl=httpsUrl(v.literatureUrl);
+  const hasRootImage=v.url||v.imageUrl||localIdsForReference(v).length;
+  const rawImages=Array.isArray(v.images)&&v.images.length?v.images:hasRootImage?[v]:[];
+  const images=rawImages.filter(x=>x&&typeof x==='object').map(x=>{
+    const localImageIds=localIdsForReference(x);
+    return {title:String(x.title||'参考画像').slice(0,160),photoDetails:referencePhotoDetails(x),
+      description:String(x.description||'').slice(0,600),sequence:String(x.sequence||'').slice(0,160),
+      url:httpsUrl(x.url),imageUrl:httpsUrl(x.imageUrl),localImageIds,localImageId:localImageIds[0]||''};
+  });
+  if(!images.length&&!literatureUrl)return null;
+  const first=images[0]||{};
+  return {images,title:first.title||'',url:first.url||first.imageUrl||'',imageUrl:first.imageUrl||'',localImageId:first.localImageId||'',
+    note:String(v.note||'').slice(0,500),literatureTitle:String(v.literatureTitle||'').slice(0,240),literatureUrl};
+}
 function translatePageUrl(url){return'https://translate.google.com/translate?sl=auto&tl=ja&u='+encodeURIComponent(url)}
 function totalReferenceImages(ref){return ref.images.reduce((count,item)=>count+localIdsForReference(item).length+Number(Boolean(item.imageUrl)),0)}
 function referenceMarkup(v,part){const r=normalizeReference(v);if(!r)return'';const cards=r.images.map((x,i)=>{const localImageIds=localIdsForReference(x),imageTags=localImageIds.map((id,j)=>{
   const meta=x.photoDetails.find(photo=>photo.id===id)||{};
   const title=meta.title||x.title+'（'+(j+1)+'枚目）';
   return '<figure class="reference-photo"><img loading="lazy" data-local-image-id="'+safe(id)+'" alt="'+safe(title)+'"><figcaption>'+safe(title)+(meta.description?'<br>'+safe(meta.description):'')+(meta.sequence?'<br>対応シーケンス：'+safe(meta.sequence):'')+'</figcaption></figure>';
-});if(x.imageUrl)imageTags.push('<img tabindex="0" loading="lazy" referrerpolicy="no-referrer" src="'+safe(x.imageUrl)+'" alt="'+safe(x.title)+'">');const gallery=imageTags.length?'<div class="reference-gallery">'+imageTags.map(img=>x.url?'<a href="'+safe(x.url)+'" target="_blank" rel="noopener noreferrer">'+img+'</a>':img).join('')+'</div>':'';return'<section class="reference-card"><b>'+safe(x.title||'参考画像 '+(i+1))+'</b><p>'+(localImageIds.length?'院内参考画像（この端末内・'+localImageIds.length+'枚）':'参考画像')+'</p>'+gallery+(x.description?'<p>'+safe(x.description)+'</p>':'')+(x.sequence?'<p>対応シーケンス：'+safe(x.sequence)+'</p>':'')+(x.url?'<div class="reference-actions"><a class="translate-link" href="'+safe(translatePageUrl(x.url))+'" target="_blank" rel="noopener noreferrer">日本語訳で開く ↗</a><a href="'+safe(x.url)+'" target="_blank" rel="noopener noreferrer">画像出典ページ ↗</a></div><p>翻訳元の言語は自動検出されます。翻訳表示に対応しないページやPDFでは原文を開いてください。</p>':'')+'</section>'}).join('');const literature=r.literatureUrl?'<section class="reference-card"><b>参考文献</b><div class="reference-actions"><a href="'+safe(translatePageUrl(r.literatureUrl))+'" target="_blank" rel="noopener noreferrer">文献を日本語訳で開く ↗</a><a href="'+safe(r.literatureUrl)+'" target="_blank" rel="noopener noreferrer">参考文献（原文） ↗</a></div><p>'+safe(r.literatureTitle||'関連文献')+'</p></section>':'';const note=r.note?'<section class="reference-card"><p>'+safe(r.note)+'</p></section>':'';const compare=totalReferenceImages(r)>1?'<button type="button" class="secondary" data-compare-reference>画像を比較</button>':'';
-if(part==='images')return cards?'<details class="protocol-references"><summary>参考画像</summary>'+compare+cards+note+'</details>':'';if(part==='literature')return literature?'<details class="protocol-references"><summary>参考文献</summary>'+literature+'</details>':'';if(!cards&&!literature&&!note)return'';const totalImages=r.images.reduce((n,x)=>n+localIdsForReference(x).length+(x.imageUrl?1:0),0),label=cards?'参考画像を開く（'+totalImages+'枚）':'参考文献を開く';return'<details class="protocol-references"><summary>'+label+'</summary>'+compare+cards+literature+note+(cards?'<p class="micro">参考症例の画像です。施設の承認済み撮像手順・診断の代わりにはなりません。</p>':'')+'</details>'}
+});if(x.imageUrl)imageTags.push('<figure class="reference-photo"><img tabindex="0" loading="lazy" referrerpolicy="no-referrer" data-remote-reference="'+safe(x.imageUrl)+'" src="'+safe(x.imageUrl)+'" alt="'+safe(x.title)+'"></figure>');const gallery=imageTags.length?'<div class="reference-gallery">'+imageTags.map(img=>x.url?'<a href="'+safe(x.url)+'" target="_blank" rel="noopener noreferrer">'+img+'</a>':img).join('')+'</div>':'';return'<section class="reference-card"><b>'+safe(x.title||'参考画像 '+(i+1))+'</b><p>'+(localImageIds.length?'院内参考画像（この端末内・'+localImageIds.length+'枚）':'参考画像')+'</p>'+gallery+(x.description?'<p>'+safe(x.description)+'</p>':'')+(x.sequence?'<p>対応シーケンス：'+safe(x.sequence)+'</p>':'')+(x.url?'<div class="reference-actions"><a class="translate-link" href="'+safe(translatePageUrl(x.url))+'" target="_blank" rel="noopener noreferrer">日本語訳で開く ↗</a><a href="'+safe(x.url)+'" target="_blank" rel="noopener noreferrer">画像出典ページ ↗</a></div><p>翻訳元の言語は自動検出されます。翻訳表示に対応しないページやPDFでは原文を開いてください。</p>':'')+'</section>'}).join('');const literature=r.literatureUrl?'<section class="reference-card"><b>参考文献</b><div class="reference-actions"><a href="'+safe(translatePageUrl(r.literatureUrl))+'" target="_blank" rel="noopener noreferrer">文献を日本語訳で開く ↗</a><a href="'+safe(r.literatureUrl)+'" target="_blank" rel="noopener noreferrer">参考文献（原文） ↗</a></div><p>'+safe(r.literatureTitle||'関連文献')+'</p></section>':'';const note=r.note?'<section class="reference-card"><p>'+safe(r.note)+'</p></section>':'';const compare=totalReferenceImages(r)>1?'<button type="button" class="secondary" data-compare-reference>画像を比較</button>':'';
+if(part==='images')return cards?'<details class="protocol-references"><summary>参考画像（'+totalReferenceImages(r)+'枚登録）</summary>'+compare+cards+note+'</details>':'';if(part==='literature')return literature?'<details class="protocol-references"><summary>参考文献</summary>'+literature+'</details>':'';if(!cards&&!literature&&!note)return'';const totalImages=r.images.reduce((n,x)=>n+localIdsForReference(x).length+(x.imageUrl?1:0),0),label=cards?'参考画像を開く（'+totalImages+'枚）':'参考文献を開く';return'<details class="protocol-references"><summary>'+label+'</summary>'+compare+cards+literature+note+(cards?'<p class="micro">参考症例の画像です。施設の承認済み撮像手順・診断の代わりにはなりません。</p>':'')+'</details>'}
 function favoriteMarkup(p){
   const item=protocolLibraryItem(p);
   const active=mriLibrary.get('favorites').some(entry=>entry.url===item.url);
@@ -277,9 +387,9 @@ function sequenceReferenceMarkup(p,name){
       return meta?.sequence?norm(meta.sequence).trim()===key:matches;
     });
     if(!selected.length&&!matches)return [];
-    return [{...group,localImageIds:selected,localImageId:selected[0]||'',imageUrl:matches?group.imageUrl:'',url:matches?group.url:''}];
+    return [{...group,localImageIds:selected,localImageId:selected[0]||'',photoDetails:group.photoDetails.filter(photo=>selected.includes(photo.id)),imageUrl:matches?group.imageUrl:'',url:matches?group.url:''}];
   });
-  return images.length?referenceMarkup({images},'images').replace('<summary>参考画像</summary>','<summary>この撮像の参考画像</summary>'):'';
+  return images.length?referenceMarkup({images},'images').replace('<summary>参考画像','<summary>この撮像の参考画像'):'';
 }
 function renderSequenceList(p,published){
   if(!p.sequences?.length)return '<h3>撮像構成</h3><p>撮像構成は未登録です。</p>';
@@ -365,7 +475,13 @@ function filterFacilityProtocols(){
   $('facilitySearchCount').textContent='表示 '+count+'件 / 登録 '+protocols.length+'件';
 }
 $('facilityQuery').addEventListener('input',filterFacilityProtocols);
-function renderProtocols(){const box=$('protocolList');if(!protocols.length){box.innerHTML='<div class="empty">登録はまだありません。</div>';filterFacilityProtocols();return}box.innerHTML=protocols.map(p=>'<details class="protocol" data-protocol="'+safe(p.id)+'"><summary>'+safe(p.purpose)+' · '+safe(p.region)+' · '+safe(p.department||'診療科未設定')+'</summary><div class="protocol-content">'+protocolDetail(p)+favoriteMarkup(p)+'<button class="secondary" data-edit="'+safe(p.id)+'">編集</button><button class="danger" data-delete="'+safe(p.id)+'">削除</button></div></details>').join('');box.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editProtocol(b.dataset.edit));box.querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>deleteProtocol(b.dataset.delete));(box).querySelectorAll('[data-protocol]').forEach(card=>card.addEventListener('toggle',()=>{const p=protocols.find(item=>item.id===card.dataset.protocol);if(card.open&&p)mriLibrary.visit(protocolLibraryItem(p))}));filterFacilityProtocols();loadLocalReferenceImages(box)}
+function protocolImageCountMarkup(p){
+  const ref=normalizeReference(p.reference);
+  const count=ref?totalReferenceImages(ref):0;
+  const duplicate=protocols.some(other=>other!==p&&norm(other.purpose).trim()===norm(p.purpose).trim()&&norm(other.region).trim()===norm(p.region).trim());
+  return count||duplicate?'<span class="protocol-image-count">参考画像 '+count+'枚'+(duplicate?' · 同名候補':'')+'</span>':'';
+}
+function renderProtocols(){const box=$('protocolList');if(!protocols.length){box.innerHTML='<div class="empty">登録はまだありません。</div>';filterFacilityProtocols();return}box.innerHTML=protocols.map(p=>'<details class="protocol" data-protocol="'+safe(p.id)+'"><summary>'+safe(p.purpose)+' · '+safe(p.region)+' · '+safe(p.department||'診療科未設定')+protocolImageCountMarkup(p)+'</summary><div class="protocol-content">'+protocolDetail(p)+favoriteMarkup(p)+'<button class="secondary" data-edit="'+safe(p.id)+'">編集</button><button class="danger" data-delete="'+safe(p.id)+'">削除</button></div></details>').join('');box.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editProtocol(b.dataset.edit));box.querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>deleteProtocol(b.dataset.delete));(box).querySelectorAll('[data-protocol]').forEach(card=>card.addEventListener('toggle',()=>{const p=protocols.find(item=>item.id===card.dataset.protocol);if(card.open&&p)mriLibrary.visit(protocolLibraryItem(p))}));filterFacilityProtocols();loadLocalReferenceImages(box)}
 function startNewProtocolFromSearch(text,region,terms=[]){if(!canReplaceDraft())return;clearEdit();setTab('settings');$('facilityEditor').open=true;const unique=[];(Array.isArray(terms)?terms:[]).forEach(x=>{const term=String(x||'').trim();if(term&&!unique.some(y=>norm(y)===norm(term)))unique.push(term)});$('pPurpose').value=unique.join(', ').slice(0,300);const regionOption=[...$('pRegion').options].find(o=>norm(o.value)===norm(region));if(regionOption)$('pRegion').value=regionOption.value;$('protocolImageStatus').textContent=unique.length?'Geminiで抽出した検査目的用語を引き継ぎました。撮像プロトコルなどを入力して保存してください。':'検査目的用語は未抽出です。必要な用語を入力してください。撮像プロトコルなどを登録できます。';saveRegistrationDraft();$('pPurpose').focus()}
 let lastSearch=null;
 function findCandidates(criteria){
@@ -409,7 +525,9 @@ $('cancelEdit').onclick=clearEdit;
 $('deleteAllBtn').onclick=()=>{if(protocols.length&&confirm('登録した施設プロトコルをすべて削除しますか？')){const previous=protocols;protocols=[];persist();previous.forEach(deleteProtocolImages)}};
 $('exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify({format:'imaging-assist-mri',version:1,protocols},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='imaging-assist-mri-protocols.json';a.click();URL.revokeObjectURL(a.href)};
 $('importBtn').onclick=()=>$('backupInput').click();
-$('backupInput').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{const obj=JSON.parse(await file.text()),items=Array.isArray(obj)?obj:obj.protocols;if(!Array.isArray(items)||!items.every(p=>p&&typeof (p.purpose||p.name)==='string'&&typeof p.region==='string'))throw Error();if(!confirm(items.length+'件のデータを読み込み、現在の登録に追加しますか？'))return;protocols=[...protocols,...items.map(p=>({...p,id:crypto.randomUUID(),purpose:String(p.purpose||p.name).slice(0,300),region:p.region,department:typeof p.department==='string'?p.department.slice(0,120):'',sequences:Array.isArray(p.sequences)?p.sequences:(Array.isArray(p.keywords)?p.keywords.filter(x=>typeof x==='string').slice(0,40):[]),sequenceExplanations:p.sequenceExplanations&&typeof p.sequenceExplanations==='object'?p.sequenceExplanations:[],explanation:typeof p.explanation==='string'?p.explanation.slice(0,4000):'',details:typeof p.details==='string'?p.details.slice(0,4000):'',reference:normalizeReference(p.reference)}))];persist();alert('読み込みました。')}catch{alert('形式を確認できませんでした。MRI AssistのバックアップJSONを選んでください。')}};
+$('backupInput').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{const obj=JSON.parse(await file.text());if(mriBackup.isComplete(obj)){await restoreCompleteBackup(obj);return;}const items=Array.isArray(obj)?obj:obj.protocols;if(!Array.isArray(items)||!items.every(p=>p&&typeof (p.purpose||p.name)==='string'&&typeof p.region==='string'))throw Error();const hasImageReferences=items.some(p=>normalizeReference(p.reference)?.images.some(group=>localIdsForReference(group).length));
+const imageNotice=hasImageReferences?' このJSONには画像の参照先が含まれています。画像本体が端末にない場合は、完全バックアップから不足画像を復旧できます。':'';
+if(!confirm(items.length+'件のデータを読み込み、現在の登録に追加しますか？'+imageNotice))return;protocols=[...protocols,...items.map(p=>({...p,id:crypto.randomUUID(),purpose:String(p.purpose||p.name).slice(0,300),region:p.region,department:typeof p.department==='string'?p.department.slice(0,120):'',sequences:Array.isArray(p.sequences)?p.sequences:(Array.isArray(p.keywords)?p.keywords.filter(x=>typeof x==='string').slice(0,40):[]),sequenceExplanations:p.sequenceExplanations&&typeof p.sequenceExplanations==='object'?p.sequenceExplanations:[],explanation:typeof p.explanation==='string'?p.explanation.slice(0,4000):'',details:typeof p.details==='string'?p.details.slice(0,4000):'',reference:normalizeReference(p.reference)}))];persist();alert('読み込みました。')}catch{alert('形式を確認できませんでした。MRI AssistのバックアップJSONを選んでください。')}};
 $('searchBtn').onclick=()=>findCandidates();$('request').addEventListener('input',()=>{lastTerms=[];$('termBox').classList.add('hidden')});
 $('clearBtn').onclick=()=>{lastSearch=null;queueMicrotask(storeRequestSession);stopRequestCamera();$('requestOcrText').value='';$('requestOcrReview').classList.add('hidden');$('request').value='';$('region').value='';lastTerms=[];$('results').className='empty';$('results').textContent='依頼内容を入力して検索してください。プロトコル未登録の場合、候補は表示されません。';$('status').textContent='';$('termBox').classList.add('hidden')};
 function setTab(which){

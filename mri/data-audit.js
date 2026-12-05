@@ -46,7 +46,16 @@ function mountDataAudit(){
       node(root,'h4','画像参照の点検');
       node(root,'p','保存画像 '+result.total+'件 · 未使用候補 '+result.orphaned.length+'件 · 参照先なし '+result.missing.length+'件');
       const list=node(root,'ul');
-      for(const id of result.missing)node(list,'li','参照先なし：'+id);
+      for(const id of result.missing){
+        const owners=protocols.filter(p=>(normalizeReference(p.reference)?.images||[]).some(image=>localIdsForReference(image).includes(id)));
+        const missing=node(list,'li','参照先なし：'+id);
+        for(const p of owners){
+          const link=node(missing,'a',' '+p.purpose+'（'+p.id+'）');
+          link.href='#protocol/'+encodeURIComponent(p.id);
+        }
+        if(!owners.length)node(missing,'span',' · 下書きまたは旧形式の参照');
+      }
+      if(result.missing.length)node(root,'p','完全バックアップがある場合は「不足している参考画像を復旧」で画像本体を補えます。');
       for(const id of result.orphaned){
         const label=node(node(list,'li'),'label');
         const check=node(label,'input');check.type='checkbox';check.value=id;check.dataset.unusedImage='1';

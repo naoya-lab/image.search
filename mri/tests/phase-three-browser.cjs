@@ -50,7 +50,7 @@ try{
  const protocol=page.locator('[data-protocol="phase3-1"]');
  const first=protocol.locator('.protocol-sequence').first();
  await first.locator('summary').first().click();
- await first.getByText('この撮像の参考画像',{exact:true}).click();
+ await first.getByText(/この撮像の参考画像（/).click();
  assert.ok(await first.getByText(/T2画像/).first().isVisible());
  const sequence=protocol.locator('.protocol-sequence').nth(1);
  await sequence.locator('summary').first().click();

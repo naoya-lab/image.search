@@ -8,7 +8,7 @@
 <link rel="apple-touch-icon" href="../app-icon-20261029-192.png">
 <title>MRI Assist | MRI検査依頼サポート</title>
 <link rel="stylesheet" href="./workflow.css">
-<link rel="stylesheet" href="./assist.css">
+<link rel="stylesheet" href="./assist.css"><script src="./typography.js"></script>
 </head>
 <body class="workflow">
 <main class="shell">
@@ -61,6 +61,9 @@
 <button id="completeExport" class="secondary" type="button">完全バックアップを保存</button>
 <button id="completeImport" class="secondary" type="button">完全バックアップを復元</button>
 <input id="completeBackupFile" type="file" accept=".json,application/json" hidden>
+<p>登録内容を維持したまま、完全バックアップから参照先が見つからない画像本体だけを補えます。</p>
+<button id="recoverReferenceImages" class="secondary" type="button">不足している参考画像を復旧</button>
+<input id="recoverReferenceFile" type="file" accept=".json,application/json" hidden>
 <p id="completeBackupStatus" role="status"></p></details>
 <details><summary>重複プロトコルと保存画像の点検</summary>
 <p>同じ検査目的・撮影部位の候補を表示します。違いを確認するための一覧です。</p>

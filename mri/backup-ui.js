@@ -22,21 +22,40 @@ backupExport.onclick=async()=>{
   }catch(error){backupStatus.textContent=error.message;}
   finally{db?.close();backupBusy(false);}
 };
+async function restoreCompleteBackup(snapshot){
+  const {storage,images}=mriBackup.validate(snapshot);
+  if(!confirm('検証済みの施設プロトコル '+(storage['protocols.v1']?.length??0)+' 件と画像 '+images.size+' 枚を復元します。現在の施設プロトコル、下書き、設定、お気に入り、履歴をバックアップの内容に置き換えます。続けますか？'))return;
+  const db=await openReferenceDb();
+  try{
+    const previous=await mriBackup.create(db);
+    downloadCompleteBackup(previous,'mri-assist-before-restore.json');
+    await mriBackup.restore(db,snapshot);
+  }finally{db.close();}
+  location.reload();
+}
 backupImport.onclick=()=>backupFile.click();
 backupFile.onchange=async()=>{
   const file=backupFile.files[0];backupFile.value='';
   if(!file)return;
   backupBusy(true);
+  try{await restoreCompleteBackup(JSON.parse(await file.text()));}
+  catch(error){backupStatus.textContent='復元できませんでした。'+error.message;}
+  finally{backupBusy(false);}
+};
+const recoverButton=document.getElementById('recoverReferenceImages');
+const recoverFile=document.getElementById('recoverReferenceFile');
+recoverButton.onclick=()=>recoverFile.click();
+recoverFile.onchange=async()=>{
+  const file=recoverFile.files[0];recoverFile.value='';
+  if(!file)return;
+  recoverButton.disabled=true;backupBusy(true);
   let db;
   try{
     const snapshot=JSON.parse(await file.text());
-    const {storage,images}=mriBackup.validate(snapshot);
-    if(!confirm('検証済みの施設プロトコル '+(storage['protocols.v1']?.length??0)+' 件と画像 '+images.size+' 枚を復元します。現在の施設プロトコル、下書き、設定、お気に入り、履歴をバックアップの内容に置き換えます。続けますか？'))return;
     db=await openReferenceDb();
-    const previous=await mriBackup.create(db);
-    downloadCompleteBackup(previous,'mri-assist-before-restore.json');
-    await mriBackup.restore(db,snapshot);
-    location.reload();
-  }catch(error){backupStatus.textContent='復元できませんでした。'+error.message;}
-  finally{db?.close();backupBusy(false);}
+    const result=await mriBackup.recoverImages(db,snapshot);
+    await loadLocalReferenceImages(document);
+    backupStatus.textContent='不足画像を '+result.recovered+' 枚復旧しました。参照先が未確認の画像は '+result.remaining+' 枚です。';
+  }catch(error){backupStatus.textContent='画像を復旧できませんでした。'+error.message;}
+  finally{db?.close();backupBusy(false);recoverButton.disabled=false;}
 };
