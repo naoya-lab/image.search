@@ -109,12 +109,15 @@ async function manageKnowledge(db,payload,category){
   const title=String(payload.title||"").trim(),body=String(payload.body||"").trim();
   if(!CATEGORIES.has(category)||title.length<4||title.length>160||body.length<20||body.length>8000)
    return {status:400,error:"下書きはタイトル4〜160文字、本文20〜8000文字で入力してください"};
+  const sourceUrl=String(payload.sourceUrl||"").trim(),sourceLabel=String(payload.sourceLabel||"").trim(),sourceDate=String(payload.sourceDate||"").trim();
+  if(sourceUrl.length>900||sourceLabel.length>200||sourceDate.length>40)return {status:400,error:"出典情報が長すぎます"};
+  if(sourceUrl&&!/^https:\/\//i.test(sourceUrl))return {status:400,error:"出典URLを入力する場合はhttps://から始めてください"};
   const id=crypto.randomUUID();
-  await db.prepare("INSERT INTO knowledge_drafts (id,category,title,body) VALUES (?,?,?,?)").bind(id,category,title,body).run();
+  await db.prepare("INSERT INTO knowledge_drafts (id,category,title,body,source_url,source_label,source_date) VALUES (?,?,?,?,?,?,?)").bind(id,category,title,body,sourceUrl==="なし"?"":sourceUrl,sourceLabel==="なし"?"":sourceLabel,sourceDate==="なし"?"":sourceDate).run();
   return {status:201,id,notice:"下書きとして保存しました。AIの回答根拠には使用されません"};
  }
  if(payload.action==="list_drafts"){
-  const r=await db.prepare("SELECT id,category,title,body,created_at FROM knowledge_drafts ORDER BY created_at DESC LIMIT 100").all();
+  const r=await db.prepare("SELECT id,category,title,body,source_url,source_label,source_date,created_at FROM knowledge_drafts ORDER BY created_at DESC LIMIT 100").all();
   return {status:200,drafts:r.results||[]};
  }
  if(payload.action==="delete_draft"){
