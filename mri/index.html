@@ -74,7 +74,7 @@
 <div id="imageBackupComparison"></div>
 <button class="danger" id="removeUnusedImages" type="button" hidden>選択した未使用画像を整理</button>
 <p id="dataAuditStatus" role="status"></p></details>
-<label class="label" for="facilityQuery">登録済みプロトコルを絞り込む</label><input class="field" id="facilityQuery" type="search" placeholder="検査目的、部位、診療科、シーケンス"><p class="sub" id="facilitySearchCount" role="status"></p><div class="protocol-list" id="protocolList"></div></article></section>
+<label class="label" for="facilityQuery">登録済みプロトコルを絞り込む</label><input class="field" id="facilityQuery" type="search" placeholder="検査目的、部位、診療科、シーケンス"><div class="facility-region-nav" id="facilityRegionNav" role="group" aria-label="撮影領域で絞り込む"></div><p class="sub" id="facilitySearchCount" role="status"></p><div class="protocol-list" id="protocolList"></div></article></section>
 <footer class="footer"><span>参考情報の整理用プロトタイプです。診断・検査適応・撮像条件の確定には使用できません。</span><span>データ保存先：このブラウザーのローカルストレージ</span></footer>
 <datalist id="referenceSequences"></datalist>
 <dialog class="reference-dialog" id="imageLightbox" aria-labelledby="imageDialogTitle">

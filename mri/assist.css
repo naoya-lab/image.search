@@ -129,3 +129,31 @@ input:not([type=checkbox]),textarea,select{font-size:max(16px,1rem)}
 .image-audit-grid button{width:100%;padding:.2rem}
 .image-audit-fields{display:grid;gap:.5rem;margin:.6rem 0}
 .image-audit-fields label{display:grid;gap:.2rem}
+
+/* Facility protocol navigation — labels and selection shape supplement color. */
+.workflow .facility-region-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem;margin:.75rem 0}
+@media(min-width:720px){.workflow .facility-region-nav{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.workflow [data-region-filter],.workflow [data-region-group]{--region-ink:#334155;--region-bg:#f1f5f9}
+.workflow [data-region-filter=head],.workflow [data-region-group=head]{--region-ink:#164e8a;--region-bg:#e7f0ff}
+.workflow [data-region-filter=spine],.workflow [data-region-group=spine]{--region-ink:#673b90;--region-bg:#f2e9fb}
+.workflow [data-region-filter=chest],.workflow [data-region-group=chest]{--region-ink:#a1253d;--region-bg:#fce9ed}
+.workflow [data-region-filter=breast],.workflow [data-region-group=breast]{--region-ink:#9b2468;--region-bg:#fce9f5}
+.workflow [data-region-filter=abdomen],.workflow [data-region-group=abdomen]{--region-ink:#81520e;--region-bg:#fff1d5}
+.workflow [data-region-filter=pelvis],.workflow [data-region-group=pelvis]{--region-ink:#0f655d;--region-bg:#e0f4ed}
+.workflow [data-region-filter=upper],.workflow [data-region-group=upper]{--region-ink:#99501d;--region-bg:#fff0e4}
+.workflow [data-region-filter=lower],.workflow [data-region-group=lower]{--region-ink:#386525;--region-bg:#e9f5df}
+.workflow [data-region-filter=body],.workflow [data-region-group=body]{--region-ink:#365779;--region-bg:#e5eef6}
+.workflow .facility-region-button{display:grid;grid-template-columns:1.8rem minmax(0,1fr);align-items:center;gap:.2rem .45rem;min-height:68px;text-align:left;border:2px solid transparent;border-radius:12px;background:var(--region-bg);color:var(--region-ink);padding:.5rem;font-size:var(--mri-text,1rem);line-height:1.35}
+.workflow .facility-region-button[aria-pressed=true]{background:var(--region-ink);color:#fff;border-color:var(--region-ink);box-shadow:inset 0 0 0 2px #fff}
+.facility-region-icon{display:grid;place-items:center;grid-row:span 2;font-size:1rem;font-weight:800;border:1px solid currentColor;border-radius:7px;width:1.8rem;height:1.8rem}
+.facility-region-label{font-weight:800;overflow-wrap:anywhere}
+.facility-region-count{font-size:.8125rem}
+.workflow .protocol[data-region-group]{border-left:5px solid var(--region-ink);overflow:hidden}
+.workflow .protocol[data-region-group]>summary{display:grid;grid-template-columns:1rem minmax(0,1fr);gap:.2rem .4rem;padding:.75rem;background:var(--region-bg);color:var(--region-ink);font-size:var(--mri-text,1rem);line-height:1.45}
+.workflow .protocol[data-region-group]>summary::before{grid-row:span 3;align-self:start;color:var(--region-ink)}
+.facility-protocol-title,.facility-protocol-meta,.workflow .protocol[data-region-group] .protocol-image-count{grid-column:2;overflow-wrap:anywhere;min-width:0}
+.facility-protocol-title{font-weight:800}
+.facility-protocol-meta{font-size:var(--mri-note,.875rem);font-weight:500}
+.workflow .protocol[data-region-group] .protocol-image-count{margin:0;color:inherit}
+.workflow .protocol[data-region-group][open]>summary{box-shadow:inset 0 -2px var(--region-ink)}
+.workflow .protocol[data-region-group][hidden]{display:none!important}

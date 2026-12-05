@@ -511,18 +511,57 @@ document.addEventListener('toggle',event=>{
     }else figure.stopAnimation?.(true);
   }
 },true);
+// Presentation-only groups: preserve the original saved region and every protocol ID.
+const facilityRegions=[
+  {id:'all',label:'すべて',icon:'▦'},
+  {id:'head',label:'頭部・頭頸部',icon:'頭',regions:['頭部','頭頸部','頸部']},
+  {id:'spine',label:'脊椎・脊髄',icon:'脊',regions:['脊椎','全脊椎','頸椎','胸椎','腰椎','脊髄']},
+  {id:'chest',label:'胸部・心臓',icon:'胸',regions:['胸部','心臓','縦隔']},
+  {id:'breast',label:'乳房',icon:'乳',regions:['乳房']},
+  {id:'abdomen',label:'腹部',icon:'腹',regions:['腹部','小腸']},
+  {id:'pelvis',label:'骨盤内臓器',icon:'骨',regions:['骨盤','骨盤内臓器']},
+  {id:'upper',label:'上肢・関節',icon:'上',regions:['肩関節','肘関節','手関節・手指','上肢','手関節','手指']},
+  {id:'lower',label:'下肢・関節',icon:'下',regions:['股関節','膝関節','足関節・足部','下肢全長','下肢','足部','足関節']},
+  {id:'body',label:'全身・軟部組織',icon:'全',regions:['全身','四肢・軟部組織','四肢','軟部組織']},
+  {id:'other',label:'その他',icon:'他',regions:[]}
+];
+let activeFacilityRegion='all';
+function facilityRegionFor(p){
+  return facilityRegions.find(g=>g.regions?.some(r=>norm(r).trim()===norm(p.region).trim()))?.id||'other';
+}
+function renderFacilityRegions(){
+  const nav=$('facilityRegionNav');
+  if(!nav)return;
+  const counts=new Map();
+  for(const p of protocols){const key=facilityRegionFor(p);counts.set(key,(counts.get(key)||0)+1);}
+  if(activeFacilityRegion!=='all'&&!counts.get(activeFacilityRegion))activeFacilityRegion='all';
+  nav.innerHTML=facilityRegions.filter(g=>g.id==='all'||counts.has(g.id)).map(g=>
+    '<button type="button" class="facility-region-button" data-region-filter="'+g.id+'" aria-pressed="'+String(g.id===activeFacilityRegion)+'"><span class="facility-region-icon" aria-hidden="true">'+g.icon+'</span><span class="facility-region-label">'+g.label+'</span><span class="facility-region-count">'+(g.id==='all'?protocols.length:counts.get(g.id))+'件</span></button>'
+  ).join('');
+}
 function filterFacilityProtocols(){
   const query=norm($('facilityQuery').value.trim());
   const cards=[...$('protocolList').querySelectorAll('[data-protocol]')];
   let count=0;
-  for(const [index,card] of cards.entries()){
-    const p=protocols[index];
+  for(const card of cards){
+    const p=protocols.find(item=>item.id===card.dataset.protocol);
+    if(!p){card.hidden=true;continue;}
+    const group=facilityRegionFor(p);
+    card.dataset.regionGroup=group;
     const words=[p.purpose,p.region,p.department,...p.sequences.map(sequenceName)].map(norm).join(' ');
-    card.hidden=!words.includes(query);
+    card.hidden=(activeFacilityRegion!=='all'&&activeFacilityRegion!==group)||!words.includes(query);
     if(!card.hidden)count++;
   }
-  $('facilitySearchCount').textContent='表示 '+count+'件 / 登録 '+protocols.length+'件';
+  const selected=facilityRegions.find(g=>g.id===activeFacilityRegion)?.label||'すべて';
+  $('facilitySearchCount').textContent=selected+' · 表示 '+count+'件 / 登録 '+protocols.length+'件'+(!count&&protocols.length?'（条件に一致する登録なし）':'');
 }
+$('facilityRegionNav')?.addEventListener('click',event=>{
+  const button=event.target.closest('[data-region-filter]');
+  if(!button)return;
+  activeFacilityRegion=button.dataset.regionFilter;
+  for(const item of $('facilityRegionNav').querySelectorAll('[data-region-filter]'))item.setAttribute('aria-pressed',String(item===button));
+  filterFacilityProtocols();
+});
 $('facilityQuery').addEventListener('input',filterFacilityProtocols);
 function protocolImageCountMarkup(p){
   const ref=normalizeReference(p.reference);
@@ -530,7 +569,7 @@ function protocolImageCountMarkup(p){
   const duplicate=protocols.some(other=>other!==p&&norm(other.purpose).trim()===norm(p.purpose).trim()&&norm(other.region).trim()===norm(p.region).trim());
   return count||duplicate?'<span class="protocol-image-count">参考画像 '+count+'枚'+(duplicate?' · 同名候補':'')+'</span>':'';
 }
-function renderProtocols(){const box=$('protocolList');if(!protocols.length){box.innerHTML='<div class="empty">登録はまだありません。</div>';filterFacilityProtocols();return}box.innerHTML=protocols.map(p=>'<details class="protocol" data-protocol="'+safe(p.id)+'"><summary>'+safe(p.purpose)+' · '+safe(p.region)+' · '+safe(p.department||'診療科未設定')+protocolImageCountMarkup(p)+'</summary><div class="protocol-content">'+protocolDetail(p)+favoriteMarkup(p)+'<button class="secondary" data-edit="'+safe(p.id)+'">編集</button><button class="danger" data-delete="'+safe(p.id)+'">削除</button></div></details>').join('');box.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editProtocol(b.dataset.edit));box.querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>deleteProtocol(b.dataset.delete));(box).querySelectorAll('[data-protocol]').forEach(card=>card.addEventListener('toggle',()=>{const p=protocols.find(item=>item.id===card.dataset.protocol);if(card.open&&p)mriLibrary.visit(protocolLibraryItem(p))}));filterFacilityProtocols();loadLocalReferenceImages(box)}
+function renderProtocols(){renderFacilityRegions();const box=$('protocolList');if(!protocols.length){box.innerHTML='<div class="empty">登録はまだありません。</div>';filterFacilityProtocols();return}box.innerHTML=protocols.map(p=>'<details class="protocol" data-protocol="'+safe(p.id)+'"><summary><span class="facility-protocol-title">'+safe(p.purpose)+'</span><span class="facility-protocol-meta">'+safe(p.region)+' · '+safe(p.department||'診療科未設定')+'</span>'+protocolImageCountMarkup(p)+'</summary><div class="protocol-content">'+protocolDetail(p)+favoriteMarkup(p)+'<button class="secondary" data-edit="'+safe(p.id)+'">編集</button><button class="danger" data-delete="'+safe(p.id)+'">削除</button></div></details>').join('');box.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editProtocol(b.dataset.edit));box.querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>deleteProtocol(b.dataset.delete));(box).querySelectorAll('[data-protocol]').forEach(card=>card.addEventListener('toggle',()=>{const p=protocols.find(item=>item.id===card.dataset.protocol);if(card.open&&p)mriLibrary.visit(protocolLibraryItem(p))}));filterFacilityProtocols();loadLocalReferenceImages(box)}
 function startNewProtocolFromSearch(text,region,terms=[]){if(!canReplaceDraft())return;clearEdit();setTab('settings');$('facilityEditor').open=true;const unique=[];(Array.isArray(terms)?terms:[]).forEach(x=>{const term=String(x||'').trim();if(term&&!unique.some(y=>norm(y)===norm(term)))unique.push(term)});$('pPurpose').value=unique.join(', ').slice(0,300);const regionOption=[...$('pRegion').options].find(o=>norm(o.value)===norm(region));if(regionOption)$('pRegion').value=regionOption.value;$('protocolImageStatus').textContent=unique.length?'Geminiで抽出した検査目的用語を引き継ぎました。撮像プロトコルなどを入力して保存してください。':'検査目的用語は未抽出です。必要な用語を入力してください。撮像プロトコルなどを登録できます。';saveRegistrationDraft();$('pPurpose').focus()}
 let lastSearch=null;
 function findCandidates(criteria){
@@ -638,7 +677,7 @@ function renderRoute(){
   }
   if (protocolRoute) {
     const card = [...$('protocolList').querySelectorAll('[data-protocol]')].find(node => encodeURIComponent(node.dataset.protocol) === route.slice(9));
-    if (card) { if(card.hidden){$('facilityQuery').value='';filterFacilityProtocols();}card.open = true; requestAnimationFrame(() => card.scrollIntoView({block:'start'})); }
+    if (card) { if(card.hidden){$('facilityQuery').value='';activeFacilityRegion='all';renderFacilityRegions();filterFacilityProtocols();}card.open = true; requestAnimationFrame(() => card.scrollIntoView({block:'start'})); }
   } else window.scrollTo(0,0);
 }
 const workerInput=$('workerUrl');workerInput.value=localStorage.getItem(WORKER_KEY)||defaultWorker;
