@@ -13,7 +13,7 @@
 <body class="workflow">
 <main class="shell">
 <header class="top"><div class="brand"><div class="logo">MR</div><div><b>Imaging Assist · MRI</b><small>MRI検査依頼サポート</small></div></div><span class="badge">● MRI専用 · 施設プロトコル参照</span></header>
-<nav class="app-nav" aria-label="画面移動"><a href="#home">⌂ ホーム</a></nav>
+<nav class="app-nav" aria-label="画面移動"><a href="#home">⌂ ホーム</a> <a href="#search">統合検索</a></nav>
 <section class="app-home" id="homePanel">
 <h1>MRI Assist</h1><p>施設プロトコルの検索とMRI撮像の学習</p>
 <div class="home-grid">
@@ -25,6 +25,7 @@
 <a href="#favorites"><strong>お気に入り</strong><small>保存した施設プロトコルを開く</small></a>
 <a href="#recent"><strong>最近閲覧した項目</strong><small>参照したプロトコルや用語を開く</small></a>
 </div></section>
+<section class="card" id="unifiedPanel" hidden><h1>統合検索</h1><label class="label" for="unifiedQuery">検査名・方式・用語・装置の項目</label><input id="unifiedQuery" type="search" class="field" placeholder="例：Dixon、拡散、NEX"><div id="unifiedResults" aria-live="polite"></div></section>
 <section class="card" id="libraryPanel" hidden><h1 id="libraryTitle"></h1><div id="libraryItems"></div></section>
 <section class="panel grid" id="requestPanel" hidden>
 <article class="card"><h1>検査依頼・候補検索</h1><p class="sub">入力内容は通常この端末内で処理されます。</p>
@@ -61,6 +62,12 @@
 <button id="completeImport" class="secondary" type="button">完全バックアップを復元</button>
 <input id="completeBackupFile" type="file" accept=".json,application/json" hidden>
 <p id="completeBackupStatus" role="status"></p></details>
+<details><summary>重複プロトコルと保存画像の点検</summary>
+<p>同じ検査目的・撮影部位の候補を表示します。違いを確認するための一覧です。</p>
+<button class="secondary" id="scanDataAudit" type="button">点検する</button>
+<div id="dataAuditResults"></div>
+<button class="danger" id="removeUnusedImages" type="button" hidden>選択した未使用画像を整理</button>
+<p id="dataAuditStatus" role="status"></p></details>
 <label class="label" for="facilityQuery">登録済みプロトコルを絞り込む</label><input class="field" id="facilityQuery" type="search" placeholder="検査目的、部位、診療科、シーケンス"><p class="sub" id="facilitySearchCount" role="status"></p><div class="protocol-list" id="protocolList"></div></article></section>
 <footer class="footer"><span>参考情報の整理用プロトタイプです。診断・検査適応・撮像条件の確定には使用できません。</span><span>データ保存先：このブラウザーのローカルストレージ</span></footer>
 <datalist id="referenceSequences"></datalist>
@@ -79,9 +86,15 @@
 <script src="./term-catalog.js"></script>
 <script src="./term-data.js"></script>
 <script src="./figures.js"></script>
+<script src="./sequence-name.js"></script>
 <script src="./workflow.js"></script>
+<script src="./console-catalog.js"></script>
+<script src="./console-data.js"></script>
+<script src="./unified-search.js"></script>
+<script>mountUnifiedSearch();</script>
 <script src="./backup.js"></script>
 <script src="./backup-ui.js"></script>
+<script src="./data-audit.js"></script>
 <script src="./app-release.js"></script>
 <script src="./pwa-ui.js"></script>
 </body>

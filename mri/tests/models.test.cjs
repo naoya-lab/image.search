@@ -53,3 +53,21 @@ test('FFT identity, partial sampling, deterministic images and ROI',()=>check(`
  const roi=mriRoi.measure(new Float32Array(16).fill(2),4,{x:.5,y:.5,radius:.5,shape:'rectangle'});
  assert.equal(roi.mean,2);assert.equal(roi.sd,0);assert.equal(roi.count,16);
 `));
+
+test('Dixon, finite TR null, TOF saturation, EPI shift and signed phase correction',()=>check(`
+ const exact=mriModels.dixon(.65,.35,Math.PI);
+ assert.ok(Math.abs(exact.water-.65)<1e-12);
+ assert.ok(Math.abs(exact.fat-.35)<1e-12);
+ const fluid=mriModels.tissues[2], tr=9000;
+ const signal=mriModels.signal('FLAIR',fluid,{tr,te:100,ti:mriModels.inversionNull(fluid.t1,tr)});
+ assert.ok(signal<1e-12);
+ const profile=mriModels.tofProfile(1200,20,25,20);
+ assert.ok(profile.at(-1)<profile[0]);
+ assert.equal(mriModels.epiShift(50,1,100),5);
+ const image=new Float32Array(64).fill(1);
+ const corrected=mriKspace.reconstruct(image,8,{freq:8,phase:8,phaseRamp:Math.PI,reconstruction:'phase'});
+ assert.ok(Math.abs(corrected.display[0]-1)<Math.abs(corrected.real[0]-1));
+ const a=new Float32Array([1,2,3,4]);
+ const result=mriRoi.summarize(a,2,{x:0,y:0,radius:.01,shape:'rectangle'},{x:1,y:1,radius:.01,shape:'rectangle'});
+ assert.equal(result.cnr,null);
+`));

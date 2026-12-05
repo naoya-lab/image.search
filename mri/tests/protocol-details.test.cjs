@@ -10,7 +10,7 @@ const workflow=read('workflow');
 const fragment=workflow.slice(workflow.indexOf('function sequenceName'),workflow.indexOf('function filterFacilityProtocols'));
 const ctx=vm.createContext({assert,URL,document:{addEventListener(){}},
   norm:value=>String(value??'').normalize('NFKC').toLowerCase(),safe:value=>String(value??''),normalizeReference:()=>null,referenceMarkup:()=>''});
-vm.runInContext(['protocol-data','protocol-explanations','protocol-detail-data','term-catalog','term-data'].map(read).join('\n')+'\n'+fragment,ctx);
+vm.runInContext(['protocol-data','protocol-explanations','protocol-detail-data','sequence-name','term-catalog','term-data'].map(read).join('\n')+'\n'+fragment,ctx);
 const run=body=>vm.runInContext('{'+body+'}',ctx);
 test('all 52 public protocols and 170 sequence names match without generic sequence-only lookup',()=>run(`
  assert.equal(DEFAULT_PROTOCOLS.length,52);
@@ -56,4 +56,28 @@ test('a local edit wins field by field, MRI dictionary supplies no disease-speci
  assert.equal(view.match(/施設目的/g).length,1);
  assert.match(view,/体動を確認/);
  assert.equal(view.match(/href="https:\\/\\/example.org\\/paper"/g).length,1);
+`));
+
+test('all public protocols have reading objectives; no disease lookup by normalized sequence',()=>run(`
+ for(const p of DEFAULT_PROTOCOLS){
+  assert.ok(publicReadingTargets[p.id],p.id);
+  for(const name of p.sequences)assert.ok(publicReadingContext(p.id,name).caution,p.id);
+ }
+ for(const name of ['AxT2','Ax T2W','T2W Ax']){
+   const result=mriSequenceName.parse(name);
+   assert.equal(result.original,name);
+   assert.equal(result.fields.plane[0],'横断');
+   assert.equal(result.fields.contrast[0],'T2強調');
+ }
+ const combined=mriSequenceName.parse('Ax DWI b=1000, Sag T2W; Slice 3 mm');
+ assert.equal(combined.fields.b[0],1000);
+ assert.equal(combined.fields.thickness[0],3);
+ assert.equal(combined.candidates.length,2);
+ assert.equal(mriSequenceName.parse('SITR').fields.contrast.length,0);
+`));
+
+test('editing or removing a sequence keeps imported per-sequence purposes aligned',()=>run(`
+ const previous={sequences:['Ax DWI','Ax T2W','Cor T2W'],sequenceClinicalPurposes:['拡散を見る','横断を見る','冠状断を見る']};
+ const update=alignClinicalPurposes(previous,[{name:'Ax T2W',originalIndex:1},{name:'Cor T2W',originalIndex:2}]);
+ assert.equal(JSON.stringify(update.sequenceClinicalPurposes),JSON.stringify(['横断を見る','冠状断を見る']));
 `));

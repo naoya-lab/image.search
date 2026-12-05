@@ -107,12 +107,21 @@ const mriFigures = (() => {
         }
       }
     }
-    function pause(){cancelAnimationFrame(frame);frame=0;previous=0;play.textContent='再生';}
+    let resumeOnOpen=false;
+    function pause(remember=false){
+      resumeOnOpen=remember&&(Boolean(frame)||resumeOnOpen);
+      cancelAnimationFrame(frame);frame=0;previous=0;play.textContent='再生';
+    }
+    function start(){
+      if(frame)return;
+      resumeOnOpen=false;play.textContent='一時停止';frame=requestAnimationFrame(animate);
+    }
+    pause.resume=()=>{if(resumeOnOpen)start();};
     function animate(now){
       if(previous)progress=(progress+(now-previous)*Number(speed.value)/6500)%1;
       previous=now;range.value=Math.round(progress*100);draw();frame=requestAnimationFrame(animate);
     }
-    play.onclick=()=>{if(frame)pause();else{play.textContent='一時停止';frame=requestAnimationFrame(animate);}};
+    play.onclick=()=>{if(frame)pause();else start();};
     range.oninput=()=>{progress=Number(range.value)/100;draw();};
     draw();
     return pause;

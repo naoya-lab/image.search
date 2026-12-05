@@ -16,7 +16,8 @@ const mriRoi = (() => {
   }
   function summarize(pixels,size,a,b){
     const first=measure(pixels,size,a),second=measure(pixels,size,b);
-    const pooled=Math.sqrt((first.sd**2+second.sd**2)/2);
+    const dof=first.count+second.count-2;
+    const pooled=first.sd!==null&&second.sd!==null&&dof>0?Math.sqrt(((first.count-1)*first.sd**2+(second.count-1)*second.sd**2)/dof):null;
     return {first,second,snr:first.sd>0?first.mean/first.sd:null,cnr:pooled>0?Math.abs(first.mean-second.mean)/pooled:null};
   }
   return {measure,summarize};

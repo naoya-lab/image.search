@@ -61,10 +61,10 @@ for(const control of [consoleQuery,consoleSeries,consoleSaved])control.addEventL
 function consoleRoute(){
   stopConsoleFigure?.();
   stopConsoleFigure=undefined;
-  if(location.hash==='#lab'){
+  if(/^#lab(?:\/topic-[0-7])?$/.test(location.hash)){
     for(const element of [consoleTabs,consoleList,consoleElement('console-find')])element.hidden=true;
     consoleDetail.hidden=false;consoleDetail.replaceChildren();
-    stopConsoleFigure=mountMriLab(consoleDetail);
+    stopConsoleFigure=mountMriLab(consoleDetail,Number(location.hash.split('topic-')[1]));
     window.scrollTo(0,0);
     return;
   }

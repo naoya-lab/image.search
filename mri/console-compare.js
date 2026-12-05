@@ -134,7 +134,7 @@ const consoleCompare = (() => {
           n(roiResults,'p',(index?'変更後':'基準')+' ROI測定 · A Mean '+print(result.first.mean)+' / SD '+print(result.first.sd)+
             ' · B Mean '+print(result.second.mean)+' / SD '+print(result.second.sd)+' · SNR '+print(result.snr)+' · CNR '+print(result.cnr));
         }
-        if(roiEnabled)n(roiResults,'p','同じ位置のROIを同期。模式画像のSNRはAのMean/SD、CNRはAとBの平均差/プールSD。実機性能評価には使えません。階調適用前の画素から測定します。');
+        if(roiEnabled)n(roiResults,'p','同じ位置のROIを同期。模式画像のSNRはAのMean/SD、CNRはAとBの平均差/プールSD。ROIに異なる組織・境界・アーチファクトが入るとSDは純粋なノイズを表しません。実機性能評価には使えません。階調適用前の画素から測定します。');
       }
       for(const canvas of [left,right])canvas.addEventListener('pointerdown',event=>{
         if(!roiEnabled)return;

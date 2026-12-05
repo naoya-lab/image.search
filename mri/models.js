@@ -13,7 +13,7 @@ const mriModels = (() => {
     SPGR:'完全な横磁化スポイリングと定常状態。B1むら・流入は計算外。',
     IR:'完全反転・理想励起の有限TR近似。絶対値再構成。',
     FLAIR:'IR近似。選んだTIで液体の縦磁化がゼロに近づく条件を比較。実機の長い読み出し列は計算外。',
-    STIR:'IR近似。脂肪のヌルはSIのT1に依存。周波数選択的脂肪抑制とは別の原理。',
+    STIR:'IR近似。脂肪のヌルは脂肪のT1に依存。周波数選択的脂肪抑制とは別の原理。',
     DWI:'SE信号×単指数拡散減衰。TEを変えるとT2 shine-throughも変化。EPIの撮像時間や非ガウス拡散は計算外。',
     TOF:'SPGRの定常状態と新鮮流入の一回目励起を混合する模型。流速・スラブ・血管形状は推定しない。'
   };
@@ -52,6 +52,23 @@ const mriModels = (() => {
     const se=density*(1-e1)*Math.exp(-p.te/t2);
     return model==='DWI'?se*Math.exp(-p.b*adc):se;
   }
+  function inversionNull(t1,tr){return -t1*Math.log((1+Math.exp(-tr/t1))/2);}
+  function dixon(water,fat,phase){
+    // Ideal two-point separation with phase measured relative to the in-phase echo.
+    const real=water+fat*Math.cos(phase),imag=fat*Math.sin(phase);
+    return {inPhase:water+fat,real,imag,magnitude:Math.hypot(real,imag),
+      water:(water+fat+real)/2,fat:(water+fat-real)/2,error:Math.abs(imag)};
+  }
+  function tofProfile(t1,tr,angle,count){
+    const a=angle*Math.PI/180,e=Math.exp(-tr/t1),values=[];
+    let mz=1;
+    for(let i=0;i<count;i++){
+      values.push(mz*Math.sin(a));
+      mz=1-e+mz*Math.cos(a)*e;
+    }
+    return values;
+  }
+  function epiShift(offsetHz,echoSpacingMs,phaseLines){return offsetHz*echoSpacingMs/1000*phaseLines;}
   const chemicalHz=field=>42.57747892*3.5*field; // Hz: MHz/T × ppm × T
   function metrics(model,p,types=tissues){
     model=canonical(model);
@@ -71,5 +88,5 @@ const mriModels = (() => {
   function percent(value,reference){
     return value!=null&&Number.isFinite(value)&&reference>0?(100*value/reference).toFixed(1)+'%':'基準比なし';
   }
-  return {tissues,settings,signal,metrics,validate,inversion,sequenceNotes,percent,chemicalHz};
+  return {tissues,settings,signal,metrics,validate,inversion,sequenceNotes,percent,chemicalHz,inversionNull,dixon,tofProfile,epiShift};
 })();
