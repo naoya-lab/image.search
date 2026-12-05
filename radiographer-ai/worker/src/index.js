@@ -105,6 +105,23 @@ async function manageKnowledge(db,payload,category){
   const r=await db.prepare("SELECT id,category,title,body,source_url,source_label,source_date,status,created_at,updated_at FROM knowledge ORDER BY created_at DESC LIMIT 100").all();
   return {status:200,entries:r.results||[]};
  }
+ if(payload.action==="save_draft"){
+  const title=String(payload.title||"").trim(),body=String(payload.body||"").trim();
+  if(!CATEGORIES.has(category)||title.length<4||title.length>160||body.length<20||body.length>8000)
+   return {status:400,error:"下書きはタイトル4〜160文字、本文20〜8000文字で入力してください"};
+  const id=crypto.randomUUID();
+  await db.prepare("INSERT INTO knowledge_drafts (id,category,title,body) VALUES (?,?,?,?)").bind(id,category,title,body).run();
+  return {status:201,id,notice:"下書きとして保存しました。AIの回答根拠には使用されません"};
+ }
+ if(payload.action==="list_drafts"){
+  const r=await db.prepare("SELECT id,category,title,body,created_at FROM knowledge_drafts ORDER BY created_at DESC LIMIT 100").all();
+  return {status:200,drafts:r.results||[]};
+ }
+ if(payload.action==="delete_draft"){
+  if(!/^[0-9a-f-]{36}$/i.test(String(payload.id||"")))return {status:400,error:"IDが不正です"};
+  await db.prepare("DELETE FROM knowledge_drafts WHERE id=?").bind(payload.id).run();
+  return {status:200,deleted:true};
+ }
  if(payload.action==="add"){
   const title=String(payload.title||"").trim(),body=String(payload.body||"").trim();
   const sourceUrl=String(payload.sourceUrl||"").trim(),sourceLabel=String(payload.sourceLabel||"").trim();
