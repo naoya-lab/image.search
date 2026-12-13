@@ -1,6 +1,6 @@
 'use strict';
 const mriRelease = {
-  "version": "2.0.1-0b3948a2",
+  "version": "2.0.1-deede6be",
   "assets": {
     "assist.css": "94d79c3389db820573c74cf0b5d19bc761ab2ee4ae29e1a79a690fcc2a9cdbfe",
     "backup-ui.js": "6322278d3bda5f2914c52c33fce84cbf91d0012c7e1d8908f7a32cffd59c780a",
@@ -35,7 +35,7 @@ const mriRelease = {
     "protocol-guide-v2.html": "2b9893aa43c002406bf358ba8540cedd9435f54bdefdcbe76ddd1be10012a2e0",
     "protocol-guide.css": "ed8ed376e05ad496c2967d5ca34adae547b0e40992aef9fa48b856956c1786b6",
     "protocol-guide.html": "e7d5d97a2749887c99f40d9a81f80e1606583f4041acc3b0ae906ce13fc57d24",
-    "pwa-ui.js": "1f39e6bcaf237d2351cde457c0ea748f7dd1b32ce8c289366d0845203f5c9225",
+    "pwa-ui.js": "ca5d48c153cf5e3b9830e639fb1c924ad6ecd0d258330470ad2386d8228b30ee",
     "quiz.js": "7aca3808aa88fc4502f81abebc4ccd1c94b8dca8af3daca8c9063f0af6bdb036",
     "render-client.js": "5a6349ef08b2620b876b1f72a0f840308fd05de9ea12d78274e06a4eb8fc0429",
     "roi.js": "e4f202b559d60c5a25d30c8dd684cb30129cd486e6a9f5a0225f82c690765717",
