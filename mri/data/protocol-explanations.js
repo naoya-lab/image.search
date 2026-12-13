@@ -1,6 +1,51 @@
 'use strict';
 
-// Public guide descriptions aligned to protocol IDs and registered sequence order.
+// Share identical equation notes so corrections stay consistent across protocols.
+const SHARED_GUIDE_EQUATIONS = {
+  "MRI_GUIDE_EQUATION_0": {
+    "title": "名称だけでは式を特定できない系列",
+    "formula": "—",
+    "explanation": "位置決め・再構成・装置固有名などは、系列名だけでは信号方程式を一意に定められません。対応する撮像方式と装置設定を確認してください。",
+    "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
+  },
+  "MRI_GUIDE_EQUATION_1": {
+    "title": "T₁強調SEの近似",
+    "formula": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
+    "explanation": "短いTRでT₁回復差を出しやすくする考え方です。GREや水脂肪分離を併用する実系列では、このSE式はそのまま当てはまりません。",
+    "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
+  },
+  "MRI_GUIDE_EQUATION_2": {
+    "title": "T₂強調SEの近似",
+    "formula": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
+    "explanation": "長いTRでT₁差を抑え、TEによるT₂減衰差を利用します。FSEでは実効TEやecho trainも信号に影響します。",
+    "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
+  },
+  "MRI_GUIDE_EQUATION_3": {
+    "title": "反転回復（IR）",
+    "formula": "M_z(TI)/M₀≈1−2·exp(−TI/T₁),  TI_null≈T₁·ln2",
+    "explanation": "理想的な完全反転・十分な回復を仮定した近似です。STIRは脂肪、FLAIRは髄液など、対象のT₁に合わせてTIを選び信号を抑えます。",
+    "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
+  },
+  "MRI_GUIDE_EQUATION_4": {
+    "title": "spoiled GREの近似",
+    "formula": "S∝ρ·sinα·(1−E₁)/(1−E₁cosα)·exp(−TE/T₂*),  E₁=exp(−TR/T₁)",
+    "explanation": "短TR・フリップ角・T₁回復が信号に関わる代表式です。メーカー系列の実装、脂肪抑制、水脂肪分離、並列撮像や再構成はこの式だけでは表せません。",
+    "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
+  },
+  "MRI_GUIDE_EQUATION_5": {
+    "title": "拡散減衰（単指数近似）",
+    "formula": "S(b)=S₀·exp(−b·ADC)",
+    "explanation": "bは拡散感度、ADCは見かけの拡散係数です。複数b値から求める近似で、灌流成分や多成分拡散は含みません。",
+    "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
+  },
+  "MRI_GUIDE_EQUATION_6": {
+    "title": "磁化率と位相の関係（概念式）",
+    "formula": "ΔB(r)=B₀·(d*χ)(r),  Δf=γ·ΔB/(2π)",
+    "explanation": "位相から局所磁場を求め、双極子場モデルを用いて磁化率分布χを推定します。実装では背景磁場除去と逆問題の正則化が必要です。",
+    "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
+  }
+};
+
 const PUBLIC_PROTOCOL_EXPLANATIONS = {
   "deck-s1-breast": {
     "purpose": "乳房造影",
@@ -54,22 +99,12 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "T2 shine-through",
           "ADC"
         ],
-        "guideEquation": {
-          "title": "名称だけでは式を特定できない系列",
-          "formula": "—",
-          "explanation": "位置決め・再構成・装置固有名などは、系列名だけでは信号方程式を一意に定められません。対応する撮像方式と装置設定を確認してください。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_0
       },
       {
         "name": "Ax: Dynamic",
         "principle": "造影前後の複数時相を撮り、時間的な造影信号変化を比較します。撮像タイミングと各時相の意味は施設手順に従います。",
-        "guideEquation": {
-          "title": "名称だけでは式を特定できない系列",
-          "formula": "—",
-          "explanation": "位置決め・再構成・装置固有名などは、系列名だけでは信号方程式を一意に定められません。対応する撮像方式と装置設定を確認してください。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_0
       },
       {
         "name": "Ax: CE Vibrant-Flex HR",
@@ -111,12 +146,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
             "url": "https://www.gehealthcare.com/en-us/products/magnetic-resonance-imaging/applications/body-mri-for-signa"
           }
         ],
-        "guideEquation": {
-          "title": "spoiled GREの近似",
-          "formula": "S∝ρ·sinα·(1−E₁)/(1−E₁cosα)·exp(−TE/T₂*),  E₁=exp(−TR/T₁)",
-          "explanation": "短TR・フリップ角・T₁回復が信号に関わる代表式です。メーカー系列の実装、脂肪抑制、水脂肪分離、並列撮像や再構成はこの式だけでは表せません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_4
       },
       {
         "name": "Ax: T1W DualEcho",
@@ -145,12 +175,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
             "url": "https://www.gehealthcare.com/en-us/products/magnetic-resonance-imaging/applications/ideal"
           }
         ],
-        "guideEquation": {
-          "title": "名称だけでは式を特定できない系列",
-          "formula": "—",
-          "explanation": "位置決め・再構成・装置固有名などは、系列名だけでは信号方程式を一意に定められません。対応する撮像方式と装置設定を確認してください。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_0
       },
       {
         "name": "Dynamic LAVA: Pre, Smart Prep, 70 sec, 120 sec, 3 min, 20 min",
@@ -171,12 +196,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
             "url": "https://www.gehealthcare.com/-/media/24a180e81ce34d18a5567a5e42315b64.pdf"
           }
         ],
-        "guideEquation": {
-          "title": "spoiled GREの近似",
-          "formula": "S∝ρ·sinα·(1−E₁)/(1−E₁cosα)·exp(−TE/T₂*),  E₁=exp(−TR/T₁)",
-          "explanation": "短TR・フリップ角・T₁回復が信号に関わる代表式です。メーカー系列の実装、脂肪抑制、水脂肪分離、並列撮像や再構成はこの式だけでは表せません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_4
       },
       {
         "name": "DWI",
@@ -188,12 +208,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "ADC"
         ],
         "equation": "S(b)=S₀·exp(−b·ADC)",
-        "guideEquation": {
-          "title": "拡散減衰（単指数近似）",
-          "formula": "S(b)=S₀·exp(−b·ADC)",
-          "explanation": "bは拡散感度、ADCは見かけの拡散係数です。複数b値から求める近似で、灌流成分や多成分拡散は含みません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_5
       },
       {
         "name": "T2W SSFSE",
@@ -204,12 +219,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "FSE"
         ],
         "equation": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-        "guideEquation": {
-          "title": "T₂強調SEの近似",
-          "formula": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-          "explanation": "長いTRでT₁差を抑え、TEによるT₂減衰差を利用します。FSEでは実効TEやecho trainも信号に影響します。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        },
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_2,
         "guidePrinciple": "T2強調は横磁化の減衰差を利用し、自由水など長いT2成分が高信号になりやすい撮像です。T2 MapはT2値を推定する定量画像です。"
       },
       {
@@ -220,23 +230,13 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "T2"
         ],
         "equation": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-        "guideEquation": {
-          "title": "T₂強調SEの近似",
-          "formula": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-          "explanation": "長いTRでT₁差を抑え、TEによるT₂減衰差を利用します。FSEでは実効TEやecho trainも信号に影響します。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        },
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_2,
         "guidePrinciple": "T2強調は横磁化の減衰差を利用し、自由水など長いT2成分が高信号になりやすい撮像です。T2 MapはT2値を推定する定量画像です。"
       },
       {
         "name": "Ax: Elast Map",
         "principle": "登録された撮像名・補助指定です。略語だけでパルス系列や物理原理を一意に定められない場合があるため、施設の正式プロトコル表・装置メーカー資料で確認してください。",
-        "guideEquation": {
-          "title": "名称だけでは式を特定できない系列",
-          "formula": "—",
-          "explanation": "位置決め・再構成・装置固有名などは、系列名だけでは信号方程式を一意に定められません。対応する撮像方式と装置設定を確認してください。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_0
       },
       {
         "name": "MR-Touch",
@@ -305,12 +305,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "反転回復"
         ],
         "equation": "M_z(TI)/M₀≈1−2·exp(−TI/T₁),  TI_null≈T₁·ln2",
-        "guideEquation": {
-          "title": "反転回復（IR）",
-          "formula": "M_z(TI)/M₀≈1−2·exp(−TI/T₁),  TI_null≈T₁·ln2",
-          "explanation": "理想的な完全反転・十分な回復を仮定した近似です。STIRは脂肪、FLAIRは髄液など、対象のT₁に合わせてTIを選び信号を抑えます。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_3
       },
       {
         "name": "T1 Map",
@@ -329,12 +324,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
       {
         "name": "Perfusion",
         "principle": "登録された撮像名・補助指定です。略語だけでパルス系列や物理原理を一意に定められない場合があるため、施設の正式プロトコル表・装置メーカー資料で確認してください。",
-        "guideEquation": {
-          "title": "名称だけでは式を特定できない系列",
-          "formula": "—",
-          "explanation": "位置決め・再構成・装置固有名などは、系列名だけでは信号方程式を一意に定められません。対応する撮像方式と装置設定を確認してください。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_0
       },
       {
         "name": "Delayed Short axis / Long axis",
@@ -368,12 +358,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
             "url": "https://www.gehealthcare.com/en-us/products/magnetic-resonance-imaging/applications/cube"
           }
         ],
-        "guideEquation": {
-          "title": "名称だけでは式を特定できない系列",
-          "formula": "—",
-          "explanation": "位置決め・再構成・装置固有名などは、系列名だけでは信号方程式を一意に定められません。対応する撮像方式と装置設定を確認してください。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        },
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_0,
         "guidePrinciple": "T2強調は横磁化の減衰差を利用し、自由水など長いT2成分が高信号になりやすい撮像です。T2 MapはT2値を推定する定量画像です。"
       },
       {
@@ -385,12 +370,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "FSE"
         ],
         "equation": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-        "guideEquation": {
-          "title": "T₂強調SEの近似",
-          "formula": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-          "explanation": "長いTRでT₁差を抑え、TEによるT₂減衰差を利用します。FSEでは実効TEやecho trainも信号に影響します。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        },
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_2,
         "guidePrinciple": "T2強調は横磁化の減衰差を利用し、自由水など長いT2成分が高信号になりやすい撮像です。T2 MapはT2値を推定する定量画像です。"
       },
       {
@@ -402,12 +382,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "FSE"
         ],
         "equation": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-        "guideEquation": {
-          "title": "T₂強調SEの近似",
-          "formula": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-          "explanation": "長いTRでT₁差を抑え、TEによるT₂減衰差を利用します。FSEでは実効TEやecho trainも信号に影響します。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        },
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_2,
         "guidePrinciple": "T2強調は横磁化の減衰差を利用し、自由水など長いT2成分が高信号になりやすい撮像です。T2 MapはT2値を推定する定量画像です。"
       },
       {
@@ -419,12 +394,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "FSE"
         ],
         "equation": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-        "guideEquation": {
-          "title": "T₂強調SEの近似",
-          "formula": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-          "explanation": "長いTRでT₁差を抑え、TEによるT₂減衰差を利用します。FSEでは実効TEやecho trainも信号に影響します。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        },
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_2,
         "guidePrinciple": "T2強調は横磁化の減衰差を利用し、自由水など長いT2成分が高信号になりやすい撮像です。T2 MapはT2値を推定する定量画像です。"
       },
       {
@@ -451,12 +421,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "ADC"
         ],
         "equation": "S(b)=S₀·exp(−b·ADC)",
-        "guideEquation": {
-          "title": "拡散減衰（単指数近似）",
-          "formula": "S(b)=S₀·exp(−b·ADC)",
-          "explanation": "bは拡散感度、ADCは見かけの拡散係数です。複数b値から求める近似で、灌流成分や多成分拡散は含みません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_5
       },
       {
         "name": "造影時 Dynamic LAVA Cor: Pre, Smart Prep, 70 sec, 120 sec, 3 min, 7 min",
@@ -477,12 +442,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
             "url": "https://www.gehealthcare.com/-/media/24a180e81ce34d18a5567a5e42315b64.pdf"
           }
         ],
-        "guideEquation": {
-          "title": "spoiled GREの近似",
-          "formula": "S∝ρ·sinα·(1−E₁)/(1−E₁cosα)·exp(−TE/T₂*),  E₁=exp(−TR/T₁)",
-          "explanation": "短TR・フリップ角・T₁回復が信号に関わる代表式です。メーカー系列の実装、脂肪抑制、水脂肪分離、並列撮像や再構成はこの式だけでは表せません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_4
       }
     ]
   },
@@ -499,12 +459,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "T2"
         ],
         "equation": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-        "guideEquation": {
-          "title": "T₂強調SEの近似",
-          "formula": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-          "explanation": "長いTRでT₁差を抑え、TEによるT₂減衰差を利用します。FSEでは実効TEやecho trainも信号に影響します。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        },
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_2,
         "guidePrinciple": "T2強調は横磁化の減衰差を利用し、自由水など長いT2成分が高信号になりやすい撮像です。T2 MapはT2値を推定する定量画像です。"
       },
       {
@@ -514,12 +469,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "T1"
         ],
         "equation": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-        "guideEquation": {
-          "title": "T₁強調SEの近似",
-          "formula": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-          "explanation": "短いTRでT₁回復差を出しやすくする考え方です。GREや水脂肪分離を併用する実系列では、このSE式はそのまま当てはまりません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_1
       },
       {
         "name": "Sag: Cube STIR",
@@ -535,12 +485,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
             "url": "https://www.gehealthcare.com/en-us/products/magnetic-resonance-imaging/applications/cube"
           }
         ],
-        "guideEquation": {
-          "title": "名称だけでは式を特定できない系列",
-          "formula": "—",
-          "explanation": "位置決め・再構成・装置固有名などは、系列名だけでは信号方程式を一意に定められません。対応する撮像方式と装置設定を確認してください。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_0
       },
       {
         "name": "Ax: T2W",
@@ -550,12 +495,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "T2"
         ],
         "equation": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-        "guideEquation": {
-          "title": "T₂強調SEの近似",
-          "formula": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-          "explanation": "長いTRでT₁差を抑え、TEによるT₂減衰差を利用します。FSEでは実効TEやecho trainも信号に影響します。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        },
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_2,
         "guidePrinciple": "T2強調は横磁化の減衰差を利用し、自由水など長いT2成分が高信号になりやすい撮像です。T2 MapはT2値を推定する定量画像です。"
       },
       {
@@ -565,12 +505,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "T1"
         ],
         "equation": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-        "guideEquation": {
-          "title": "T₁強調SEの近似",
-          "formula": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-          "explanation": "短いTRでT₁回復差を出しやすくする考え方です。GREや水脂肪分離を併用する実系列では、このSE式はそのまま当てはまりません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_1
       }
     ]
   },
@@ -586,12 +521,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "T1"
         ],
         "equation": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-        "guideEquation": {
-          "title": "T₁強調SEの近似",
-          "formula": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-          "explanation": "短いTRでT₁回復差を出しやすくする考え方です。GREや水脂肪分離を併用する実系列では、このSE式はそのまま当てはまりません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_1
       },
       {
         "name": "T1W Flex (Water, In)",
@@ -600,12 +530,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "T1"
         ],
         "equation": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-        "guideEquation": {
-          "title": "T₁強調SEの近似",
-          "formula": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-          "explanation": "短いTRでT₁回復差を出しやすくする考え方です。GREや水脂肪分離を併用する実系列では、このSE式はそのまま当てはまりません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_1
       },
       {
         "name": "脂肪抑制T1W",
@@ -614,12 +539,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "T1"
         ],
         "equation": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-        "guideEquation": {
-          "title": "T₁強調SEの近似",
-          "formula": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-          "explanation": "短いTRでT₁回復差を出しやすくする考え方です。GREや水脂肪分離を併用する実系列では、このSE式はそのまま当てはまりません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_1
       }
     ]
   },
@@ -634,12 +554,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
         "terms": [
           "ti"
         ],
-        "guideEquation": {
-          "title": "名称だけでは式を特定できない系列",
-          "formula": "—",
-          "explanation": "位置決め・再構成・装置固有名などは、系列名だけでは信号方程式を一意に定められません。対応する撮像方式と装置設定を確認してください。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_0
       },
       {
         "name": "Sag: T2W",
@@ -649,12 +564,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "T2"
         ],
         "equation": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-        "guideEquation": {
-          "title": "T₂強調SEの近似",
-          "formula": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-          "explanation": "長いTRでT₁差を抑え、TEによるT₂減衰差を利用します。FSEでは実効TEやecho trainも信号に影響します。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        },
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_2,
         "guidePrinciple": "T2強調は横磁化の減衰差を利用し、自由水など長いT2成分が高信号になりやすい撮像です。T2 MapはT2値を推定する定量画像です。"
       },
       {
@@ -664,12 +574,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "T1"
         ],
         "equation": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-        "guideEquation": {
-          "title": "T₁強調SEの近似",
-          "formula": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-          "explanation": "短いTRでT₁回復差を出しやすくする考え方です。GREや水脂肪分離を併用する実系列では、このSE式はそのまま当てはまりません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_1
       },
       {
         "name": "Sag: STIR",
@@ -679,12 +584,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "反転回復"
         ],
         "equation": "M_z(TI)/M₀≈1−2·exp(−TI/T₁),  TI_null≈T₁·ln2",
-        "guideEquation": {
-          "title": "反転回復（IR）",
-          "formula": "M_z(TI)/M₀≈1−2·exp(−TI/T₁),  TI_null≈T₁·ln2",
-          "explanation": "理想的な完全反転・十分な回復を仮定した近似です。STIRは脂肪、FLAIRは髄液など、対象のT₁に合わせてTIを選び信号を抑えます。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_3
       }
     ]
   },
@@ -699,12 +599,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
         "terms": [
           "ti"
         ],
-        "guideEquation": {
-          "title": "名称だけでは式を特定できない系列",
-          "formula": "—",
-          "explanation": "位置決め・再構成・装置固有名などは、系列名だけでは信号方程式を一意に定められません。対応する撮像方式と装置設定を確認してください。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_0
       },
       {
         "name": "Sag: T2W (2D)",
@@ -714,12 +609,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "T2"
         ],
         "equation": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-        "guideEquation": {
-          "title": "T₂強調SEの近似",
-          "formula": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-          "explanation": "長いTRでT₁差を抑え、TEによるT₂減衰差を利用します。FSEでは実効TEやecho trainも信号に影響します。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        },
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_2,
         "guidePrinciple": "T2強調は横磁化の減衰差を利用し、自由水など長いT2成分が高信号になりやすい撮像です。T2 MapはT2値を推定する定量画像です。"
       },
       {
@@ -729,12 +619,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "T1"
         ],
         "equation": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-        "guideEquation": {
-          "title": "T₁強調SEの近似",
-          "formula": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-          "explanation": "短いTRでT₁回復差を出しやすくする考え方です。GREや水脂肪分離を併用する実系列では、このSE式はそのまま当てはまりません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_1
       },
       {
         "name": "Sag: STIR (3D)",
@@ -744,12 +629,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "反転回復"
         ],
         "equation": "M_z(TI)/M₀≈1−2·exp(−TI/T₁),  TI_null≈T₁·ln2",
-        "guideEquation": {
-          "title": "反転回復（IR）",
-          "formula": "M_z(TI)/M₀≈1−2·exp(−TI/T₁),  TI_null≈T₁·ln2",
-          "explanation": "理想的な完全反転・十分な回復を仮定した近似です。STIRは脂肪、FLAIRは髄液など、対象のT₁に合わせてTIを選び信号を抑えます。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_3
       },
       {
         "name": "Ax: T2W (2D)",
@@ -759,12 +639,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "T2"
         ],
         "equation": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-        "guideEquation": {
-          "title": "T₂強調SEの近似",
-          "formula": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-          "explanation": "長いTRでT₁差を抑え、TEによるT₂減衰差を利用します。FSEでは実効TEやecho trainも信号に影響します。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        },
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_2,
         "guidePrinciple": "T2強調は横磁化の減衰差を利用し、自由水など長いT2成分が高信号になりやすい撮像です。T2 MapはT2値を推定する定量画像です。"
       },
       {
@@ -774,12 +649,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "T1"
         ],
         "equation": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-        "guideEquation": {
-          "title": "T₁強調SEの近似",
-          "formula": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-          "explanation": "短いTRでT₁回復差を出しやすくする考え方です。GREや水脂肪分離を併用する実系列では、このSE式はそのまま当てはまりません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_1
       }
     ]
   },
@@ -799,12 +669,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
         "terms": [
           "ti"
         ],
-        "guideEquation": {
-          "title": "名称だけでは式を特定できない系列",
-          "formula": "—",
-          "explanation": "位置決め・再構成・装置固有名などは、系列名だけでは信号方程式を一意に定められません。対応する撮像方式と装置設定を確認してください。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_0
       },
       {
         "name": "Sag: Cube T2W",
@@ -820,12 +685,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
             "url": "https://www.gehealthcare.com/en-us/products/magnetic-resonance-imaging/applications/cube"
           }
         ],
-        "guideEquation": {
-          "title": "名称だけでは式を特定できない系列",
-          "formula": "—",
-          "explanation": "位置決め・再構成・装置固有名などは、系列名だけでは信号方程式を一意に定められません。対応する撮像方式と装置設定を確認してください。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        },
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_0,
         "guidePrinciple": "T2強調は横磁化の減衰差を利用し、自由水など長いT2成分が高信号になりやすい撮像です。T2 MapはT2値を推定する定量画像です。"
       },
       {
@@ -841,12 +701,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
             "url": "https://www.gehealthcare.com/en-us/products/magnetic-resonance-imaging/applications/cube"
           }
         ],
-        "guideEquation": {
-          "title": "名称だけでは式を特定できない系列",
-          "formula": "—",
-          "explanation": "位置決め・再構成・装置固有名などは、系列名だけでは信号方程式を一意に定められません。対応する撮像方式と装置設定を確認してください。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_0
       },
       {
         "name": "Sag: STIR (2D)",
@@ -856,12 +711,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "反転回復"
         ],
         "equation": "M_z(TI)/M₀≈1−2·exp(−TI/T₁),  TI_null≈T₁·ln2",
-        "guideEquation": {
-          "title": "反転回復（IR）",
-          "formula": "M_z(TI)/M₀≈1−2·exp(−TI/T₁),  TI_null≈T₁·ln2",
-          "explanation": "理想的な完全反転・十分な回復を仮定した近似です。STIRは脂肪、FLAIRは髄液など、対象のT₁に合わせてTIを選び信号を抑えます。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_3
       },
       {
         "name": "Axはreformationで作成",
@@ -869,12 +719,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
         "terms": [
           "ti"
         ],
-        "guideEquation": {
-          "title": "名称だけでは式を特定できない系列",
-          "formula": "—",
-          "explanation": "位置決め・再構成・装置固有名などは、系列名だけでは信号方程式を一意に定められません。対応する撮像方式と装置設定を確認してください。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_0
       }
     ]
   },
@@ -896,12 +741,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "T2"
         ],
         "equation": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-        "guideEquation": {
-          "title": "T₂強調SEの近似",
-          "formula": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-          "explanation": "長いTRでT₁差を抑え、TEによるT₂減衰差を利用します。FSEでは実効TEやecho trainも信号に影響します。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        },
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_2,
         "guidePrinciple": "T2強調は横磁化の減衰差を利用し、自由水など長いT2成分が高信号になりやすい撮像です。T2 MapはT2値を推定する定量画像です。"
       },
       {
@@ -911,12 +751,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "T1"
         ],
         "equation": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-        "guideEquation": {
-          "title": "T₁強調SEの近似",
-          "formula": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-          "explanation": "短いTRでT₁回復差を出しやすくする考え方です。GREや水脂肪分離を併用する実系列では、このSE式はそのまま当てはまりません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_1
       },
       {
         "name": "3D Sag Cube T2W",
@@ -932,12 +767,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
             "url": "https://www.gehealthcare.com/en-us/products/magnetic-resonance-imaging/applications/cube"
           }
         ],
-        "guideEquation": {
-          "title": "名称だけでは式を特定できない系列",
-          "formula": "—",
-          "explanation": "位置決め・再構成・装置固有名などは、系列名だけでは信号方程式を一意に定められません。対応する撮像方式と装置設定を確認してください。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        },
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_0,
         "guidePrinciple": "T2強調は横磁化の減衰差を利用し、自由水など長いT2成分が高信号になりやすい撮像です。T2 MapはT2値を推定する定量画像です。"
       }
     ]
@@ -964,12 +794,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
             "url": "https://www.gehealthcare.com/en-us/products/magnetic-resonance-imaging/applications/body-mri-for-signa"
           }
         ],
-        "guideEquation": {
-          "title": "spoiled GREの近似",
-          "formula": "S∝ρ·sinα·(1−E₁)/(1−E₁cosα)·exp(−TE/T₂*),  E₁=exp(−TR/T₁)",
-          "explanation": "短TR・フリップ角・T₁回復が信号に関わる代表式です。メーカー系列の実装、脂肪抑制、水脂肪分離、並列撮像や再構成はこの式だけでは表せません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_4
       },
       {
         "name": "単純 Sag: Cube T2W",
@@ -985,12 +810,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
             "url": "https://www.gehealthcare.com/en-us/products/magnetic-resonance-imaging/applications/cube"
           }
         ],
-        "guideEquation": {
-          "title": "名称だけでは式を特定できない系列",
-          "formula": "—",
-          "explanation": "位置決め・再構成・装置固有名などは、系列名だけでは信号方程式を一意に定められません。対応する撮像方式と装置設定を確認してください。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        },
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_0,
         "guidePrinciple": "T2強調は横磁化の減衰差を利用し、自由水など長いT2成分が高信号になりやすい撮像です。T2 MapはT2値を推定する定量画像です。"
       },
       {
@@ -1007,12 +827,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
             "url": "https://www.gehealthcare.com/en-us/products/magnetic-resonance-imaging/applications/body-mri-for-signa"
           }
         ],
-        "guideEquation": {
-          "title": "spoiled GREの近似",
-          "formula": "S∝ρ·sinα·(1−E₁)/(1−E₁cosα)·exp(−TE/T₂*),  E₁=exp(−TR/T₁)",
-          "explanation": "短TR・フリップ角・T₁回復が信号に関わる代表式です。メーカー系列の実装、脂肪抑制、水脂肪分離、並列撮像や再構成はこの式だけでは表せません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_4
       }
     ]
   },
@@ -1039,12 +854,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
             "url": "https://www.gehealthcare.com/en-us/products/magnetic-resonance-imaging/applications/body-mri-for-signa"
           }
         ],
-        "guideEquation": {
-          "title": "spoiled GREの近似",
-          "formula": "S∝ρ·sinα·(1−E₁)/(1−E₁cosα)·exp(−TE/T₂*),  E₁=exp(−TR/T₁)",
-          "explanation": "短TR・フリップ角・T₁回復が信号に関わる代表式です。メーカー系列の実装、脂肪抑制、水脂肪分離、並列撮像や再構成はこの式だけでは表せません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_4
       },
       {
         "name": "単純 Cor or Sag: STIR",
@@ -1054,12 +864,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "反転回復"
         ],
         "equation": "M_z(TI)/M₀≈1−2·exp(−TI/T₁),  TI_null≈T₁·ln2",
-        "guideEquation": {
-          "title": "反転回復（IR）",
-          "formula": "M_z(TI)/M₀≈1−2·exp(−TI/T₁),  TI_null≈T₁·ln2",
-          "explanation": "理想的な完全反転・十分な回復を仮定した近似です。STIRは脂肪、FLAIRは髄液など、対象のT₁に合わせてTIを選び信号を抑えます。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_3
       },
       {
         "name": "造影: CE LAVA",
@@ -1075,12 +880,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
             "url": "https://www.gehealthcare.com/en-us/products/magnetic-resonance-imaging/applications/body-mri-for-signa"
           }
         ],
-        "guideEquation": {
-          "title": "spoiled GREの近似",
-          "formula": "S∝ρ·sinα·(1−E₁)/(1−E₁cosα)·exp(−TE/T₂*),  E₁=exp(−TR/T₁)",
-          "explanation": "短TR・フリップ角・T₁回復が信号に関わる代表式です。メーカー系列の実装、脂肪抑制、水脂肪分離、並列撮像や再構成はこの式だけでは表せません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_4
       }
     ]
   },
@@ -1108,12 +908,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
             "url": "https://www.gehealthcare.com/en-us/products/magnetic-resonance-imaging/applications/body-mri-for-signa"
           }
         ],
-        "guideEquation": {
-          "title": "spoiled GREの近似",
-          "formula": "S∝ρ·sinα·(1−E₁)/(1−E₁cosα)·exp(−TE/T₂*),  E₁=exp(−TR/T₁)",
-          "explanation": "短TR・フリップ角・T₁回復が信号に関わる代表式です。メーカー系列の実装、脂肪抑制、水脂肪分離、並列撮像や再構成はこの式だけでは表せません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_4
       },
       {
         "name": "Ax: SSFSE",
@@ -1121,12 +916,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
         "terms": [
           "FSE"
         ],
-        "guideEquation": {
-          "title": "名称だけでは式を特定できない系列",
-          "formula": "—",
-          "explanation": "位置決め・再構成・装置固有名などは、系列名だけでは信号方程式を一意に定められません。対応する撮像方式と装置設定を確認してください。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_0
       },
       {
         "name": "Ax: T2W FS",
@@ -1136,12 +926,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "T2"
         ],
         "equation": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-        "guideEquation": {
-          "title": "T₂強調SEの近似",
-          "formula": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-          "explanation": "長いTRでT₁差を抑え、TEによるT₂減衰差を利用します。FSEでは実効TEやecho trainも信号に影響します。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        },
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_2,
         "guidePrinciple": "T2強調は横磁化の減衰差を利用し、自由水など長いT2成分が高信号になりやすい撮像です。T2 MapはT2値を推定する定量画像です。"
       },
       {
@@ -1154,12 +939,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "ADC"
         ],
         "equation": "S(b)=S₀·exp(−b·ADC)",
-        "guideEquation": {
-          "title": "拡散減衰（単指数近似）",
-          "formula": "S(b)=S₀·exp(−b·ADC)",
-          "explanation": "bは拡散感度、ADCは見かけの拡散係数です。複数b値から求める近似で、灌流成分や多成分拡散は含みません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_5
       },
       {
         "name": "Ax: T1W Dual Echo",
@@ -1189,12 +969,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
             "url": "https://www.gehealthcare.com/en-us/products/magnetic-resonance-imaging/applications/cube"
           }
         ],
-        "guideEquation": {
-          "title": "名称だけでは式を特定できない系列",
-          "formula": "—",
-          "explanation": "位置決め・再構成・装置固有名などは、系列名だけでは信号方程式を一意に定められません。対応する撮像方式と装置設定を確認してください。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        },
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_0,
         "guidePrinciple": "T2強調は横磁化の減衰差を利用し、自由水など長いT2成分が高信号になりやすい撮像です。T2 MapはT2値を推定する定量画像です。"
       },
       {
@@ -1230,12 +1005,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
       {
         "name": "obCor: Med TE",
         "principle": "登録された撮像名・補助指定です。略語だけでパルス系列や物理原理を一意に定められない場合があるため、施設の正式プロトコル表・装置メーカー資料で確認してください。",
-        "guideEquation": {
-          "title": "名称だけでは式を特定できない系列",
-          "formula": "—",
-          "explanation": "位置決め・再構成・装置固有名などは、系列名だけでは信号方程式を一意に定められません。対応する撮像方式と装置設定を確認してください。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_0
       }
     ]
   },
@@ -1263,12 +1033,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
             "url": "https://www.gehealthcare.com/-/media/24a180e81ce34d18a5567a5e42315b64.pdf"
           }
         ],
-        "guideEquation": {
-          "title": "spoiled GREの近似",
-          "formula": "S∝ρ·sinα·(1−E₁)/(1−E₁cosα)·exp(−TE/T₂*),  E₁=exp(−TR/T₁)",
-          "explanation": "短TR・フリップ角・T₁回復が信号に関わる代表式です。メーカー系列の実装、脂肪抑制、水脂肪分離、並列撮像や再構成はこの式だけでは表せません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_4
       }
     ]
   },
@@ -1297,12 +1062,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
             "url": "https://www.gehealthcare.com/en-us/products/magnetic-resonance-imaging/applications/body-mri-for-signa"
           }
         ],
-        "guideEquation": {
-          "title": "spoiled GREの近似",
-          "formula": "S∝ρ·sinα·(1−E₁)/(1−E₁cosα)·exp(−TE/T₂*),  E₁=exp(−TR/T₁)",
-          "explanation": "短TR・フリップ角・T₁回復が信号に関わる代表式です。メーカー系列の実装、脂肪抑制、水脂肪分離、並列撮像や再構成はこの式だけでは表せません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_4
       },
       {
         "name": "単純 Cor: SSFSE, (FIESTA)",
@@ -1349,12 +1109,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
             "url": "https://www.gehealthcare.com/-/media/24a180e81ce34d18a5567a5e42315b64.pdf"
           }
         ],
-        "guideEquation": {
-          "title": "spoiled GREの近似",
-          "formula": "S∝ρ·sinα·(1−E₁)/(1−E₁cosα)·exp(−TE/T₂*),  E₁=exp(−TR/T₁)",
-          "explanation": "短TR・フリップ角・T₁回復が信号に関わる代表式です。メーカー系列の実装、脂肪抑制、水脂肪分離、並列撮像や再構成はこの式だけでは表せません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_4
       },
       {
         "name": "CE LAVA",
@@ -1370,12 +1125,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
             "url": "https://www.gehealthcare.com/en-us/products/magnetic-resonance-imaging/applications/body-mri-for-signa"
           }
         ],
-        "guideEquation": {
-          "title": "spoiled GREの近似",
-          "formula": "S∝ρ·sinα·(1−E₁)/(1−E₁cosα)·exp(−TE/T₂*),  E₁=exp(−TR/T₁)",
-          "explanation": "短TR・フリップ角・T₁回復が信号に関わる代表式です。メーカー系列の実装、脂肪抑制、水脂肪分離、並列撮像や再構成はこの式だけでは表せません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_4
       }
     ]
   },
@@ -1403,12 +1153,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
             "url": "https://www.gehealthcare.com/en-us/products/magnetic-resonance-imaging/applications/body-mri-for-signa"
           }
         ],
-        "guideEquation": {
-          "title": "spoiled GREの近似",
-          "formula": "S∝ρ·sinα·(1−E₁)/(1−E₁cosα)·exp(−TE/T₂*),  E₁=exp(−TR/T₁)",
-          "explanation": "短TR・フリップ角・T₁回復が信号に関わる代表式です。メーカー系列の実装、脂肪抑制、水脂肪分離、並列撮像や再構成はこの式だけでは表せません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_4
       },
       {
         "name": "Cor: SSFSE, 3D MRU, 2D MRU",
@@ -1462,12 +1207,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
             "url": "https://www.gehealthcare.com/en-us/products/magnetic-resonance-imaging/applications/body-mri-for-signa"
           }
         ],
-        "guideEquation": {
-          "title": "spoiled GREの近似",
-          "formula": "S∝ρ·sinα·(1−E₁)/(1−E₁cosα)·exp(−TE/T₂*),  E₁=exp(−TR/T₁)",
-          "explanation": "短TR・フリップ角・T₁回復が信号に関わる代表式です。メーカー系列の実装、脂肪抑制、水脂肪分離、並列撮像や再構成はこの式だけでは表せません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_4
       },
       {
         "name": "単純 Cor: SSFSE, Cube T2W",
@@ -1484,12 +1224,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
             "url": "https://www.gehealthcare.com/en-us/products/magnetic-resonance-imaging/applications/cube"
           }
         ],
-        "guideEquation": {
-          "title": "名称だけでは式を特定できない系列",
-          "formula": "—",
-          "explanation": "位置決め・再構成・装置固有名などは、系列名だけでは信号方程式を一意に定められません。対応する撮像方式と装置設定を確認してください。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        },
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_0,
         "guidePrinciple": "T2強調は横磁化の減衰差を利用し、自由水など長いT2成分が高信号になりやすい撮像です。T2 MapはT2値を推定する定量画像です。"
       },
       {
@@ -1511,12 +1246,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
             "url": "https://www.gehealthcare.com/-/media/24a180e81ce34d18a5567a5e42315b64.pdf"
           }
         ],
-        "guideEquation": {
-          "title": "spoiled GREの近似",
-          "formula": "S∝ρ·sinα·(1−E₁)/(1−E₁cosα)·exp(−TE/T₂*),  E₁=exp(−TR/T₁)",
-          "explanation": "短TR・フリップ角・T₁回復が信号に関わる代表式です。メーカー系列の実装、脂肪抑制、水脂肪分離、並列撮像や再構成はこの式だけでは表せません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_4
       },
       {
         "name": "造影: CE LAVA or T1W FS",
@@ -1532,12 +1262,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
             "url": "https://www.gehealthcare.com/en-us/products/magnetic-resonance-imaging/applications/body-mri-for-signa"
           }
         ],
-        "guideEquation": {
-          "title": "spoiled GREの近似",
-          "formula": "S∝ρ·sinα·(1−E₁)/(1−E₁cosα)·exp(−TE/T₂*),  E₁=exp(−TR/T₁)",
-          "explanation": "短TR・フリップ角・T₁回復が信号に関わる代表式です。メーカー系列の実装、脂肪抑制、水脂肪分離、並列撮像や再構成はこの式だけでは表せません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_4
       }
     ]
   },
@@ -1565,12 +1290,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
             "url": "https://www.gehealthcare.com/en-us/products/magnetic-resonance-imaging/applications/body-mri-for-signa"
           }
         ],
-        "guideEquation": {
-          "title": "拡散減衰（単指数近似）",
-          "formula": "S(b)=S₀·exp(−b·ADC)",
-          "explanation": "bは拡散感度、ADCは見かけの拡散係数です。複数b値から求める近似で、灌流成分や多成分拡散は含みません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_5
       },
       {
         "name": "Cor: T2W, (FIESTA)",
@@ -1587,12 +1307,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
             "url": "https://www.gehealthcare.com/en/products/magnetic-resonance-imaging/applications/cardiovascular-imaging-for-signa"
           }
         ],
-        "guideEquation": {
-          "title": "T₂強調SEの近似",
-          "formula": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-          "explanation": "長いTRでT₁差を抑え、TEによるT₂減衰差を利用します。FSEでは実効TEやecho trainも信号に影響します。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        },
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_2,
         "guidePrinciple": "T2強調は横磁化の減衰差を利用し、自由水など長いT2成分が高信号になりやすい撮像です。T2 MapはT2値を推定する定量画像です。"
       },
       {
@@ -1614,12 +1329,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
             "url": "https://www.gehealthcare.com/en/products/magnetic-resonance-imaging/applications/cardiovascular-imaging-for-signa"
           }
         ],
-        "guideEquation": {
-          "title": "名称だけでは式を特定できない系列",
-          "formula": "—",
-          "explanation": "位置決め・再構成・装置固有名などは、系列名だけでは信号方程式を一意に定められません。対応する撮像方式と装置設定を確認してください。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        },
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_0,
         "guidePrinciple": "T2強調は横磁化の減衰差を利用し、自由水など長いT2成分が高信号になりやすい撮像です。T2 MapはT2値を推定する定量画像です。"
       }
     ]
@@ -1653,12 +1363,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
             "url": "https://www.gehealthcare.com/en-us/products/magnetic-resonance-imaging/applications/body-mri-for-signa"
           }
         ],
-        "guideEquation": {
-          "title": "拡散減衰（単指数近似）",
-          "formula": "S(b)=S₀·exp(−b·ADC)",
-          "explanation": "bは拡散感度、ADCは見かけの拡散係数です。複数b値から求める近似で、灌流成分や多成分拡散は含みません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_5
       },
       {
         "name": "単純 Cor: T2W",
@@ -1668,12 +1373,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "T2"
         ],
         "equation": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-        "guideEquation": {
-          "title": "T₂強調SEの近似",
-          "formula": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-          "explanation": "長いTRでT₁差を抑え、TEによるT₂減衰差を利用します。FSEでは実効TEやecho trainも信号に影響します。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        },
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_2,
         "guidePrinciple": "T2強調は横磁化の減衰差を利用し、自由水など長いT2成分が高信号になりやすい撮像です。T2 MapはT2値を推定する定量画像です。"
       },
       {
@@ -1690,12 +1390,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
             "url": "https://www.gehealthcare.com/en-us/products/magnetic-resonance-imaging/applications/cube"
           }
         ],
-        "guideEquation": {
-          "title": "名称だけでは式を特定できない系列",
-          "formula": "—",
-          "explanation": "位置決め・再構成・装置固有名などは、系列名だけでは信号方程式を一意に定められません。対応する撮像方式と装置設定を確認してください。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        },
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_0,
         "guidePrinciple": "T2強調は横磁化の減衰差を利用し、自由水など長いT2成分が高信号になりやすい撮像です。T2 MapはT2値を推定する定量画像です。"
       },
       {
@@ -1705,12 +1400,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "T1"
         ],
         "equation": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-        "guideEquation": {
-          "title": "T₁強調SEの近似",
-          "formula": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-          "explanation": "短いTRでT₁回復差を出しやすくする考え方です。GREや水脂肪分離を併用する実系列では、このSE式はそのまま当てはまりません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_1
       },
       {
         "name": "造影 Sag: T1W FS",
@@ -1719,22 +1409,12 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "T1"
         ],
         "equation": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-        "guideEquation": {
-          "title": "T₁強調SEの近似",
-          "formula": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-          "explanation": "短いTRでT₁回復差を出しやすくする考え方です。GREや水脂肪分離を併用する実系列では、このSE式はそのまま当てはまりません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_1
       },
       {
         "name": "Dynamic Sag FS: Pre + 5 Phase",
         "principle": "造影前後の複数時相を撮り、時間的な造影信号変化を比較します。撮像タイミングと各時相の意味は施設手順に従います。",
-        "guideEquation": {
-          "title": "名称だけでは式を特定できない系列",
-          "formula": "—",
-          "explanation": "位置決め・再構成・装置固有名などは、系列名だけでは信号方程式を一意に定められません。対応する撮像方式と装置設定を確認してください。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_0
       }
     ]
   },
@@ -1760,12 +1440,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "ADC"
         ],
         "equation": "S(b)=S₀·exp(−b·ADC)",
-        "guideEquation": {
-          "title": "拡散減衰（単指数近似）",
-          "formula": "S(b)=S₀·exp(−b·ADC)",
-          "explanation": "bは拡散感度、ADCは見かけの拡散係数です。複数b値から求める近似で、灌流成分や多成分拡散は含みません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_5
       },
       {
         "name": "単純 Cor: T2W",
@@ -1775,12 +1450,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "T2"
         ],
         "equation": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-        "guideEquation": {
-          "title": "T₂強調SEの近似",
-          "formula": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-          "explanation": "長いTRでT₁差を抑え、TEによるT₂減衰差を利用します。FSEでは実効TEやecho trainも信号に影響します。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        },
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_2,
         "guidePrinciple": "T2強調は横磁化の減衰差を利用し、自由水など長いT2成分が高信号になりやすい撮像です。T2 MapはT2値を推定する定量画像です。"
       },
       {
@@ -1797,12 +1467,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
             "url": "https://www.gehealthcare.com/en-us/products/magnetic-resonance-imaging/applications/cube"
           }
         ],
-        "guideEquation": {
-          "title": "名称だけでは式を特定できない系列",
-          "formula": "—",
-          "explanation": "位置決め・再構成・装置固有名などは、系列名だけでは信号方程式を一意に定められません。対応する撮像方式と装置設定を確認してください。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        },
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_0,
         "guidePrinciple": "T2強調は横磁化の減衰差を利用し、自由水など長いT2成分が高信号になりやすい撮像です。T2 MapはT2値を推定する定量画像です。"
       },
       {
@@ -1815,33 +1480,18 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "ADC"
         ],
         "equation": "S(b)=S₀·exp(−b·ADC)",
-        "guideEquation": {
-          "title": "拡散減衰（単指数近似）",
-          "formula": "S(b)=S₀·exp(−b·ADC)",
-          "explanation": "bは拡散感度、ADCは見かけの拡散係数です。複数b値から求める近似で、灌流成分や多成分拡散は含みません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_5
       },
       {
         "name": "Computed b2000",
         "principle": "登録された撮像名・補助指定です。略語だけでパルス系列や物理原理を一意に定められない場合があるため、施設の正式プロトコル表・装置メーカー資料で確認してください。",
         "equation": "S(b)=S₀·exp(−b·ADC)",
-        "guideEquation": {
-          "title": "拡散減衰（単指数近似）",
-          "formula": "S(b)=S₀·exp(−b·ADC)",
-          "explanation": "bは拡散感度、ADCは見かけの拡散係数です。複数b値から求める近似で、灌流成分や多成分拡散は含みません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_5
       },
       {
         "name": "Dynamic Ax: Pre + 5 Phase",
         "principle": "造影前後の複数時相を撮り、時間的な造影信号変化を比較します。撮像タイミングと各時相の意味は施設手順に従います。",
-        "guideEquation": {
-          "title": "名称だけでは式を特定できない系列",
-          "formula": "—",
-          "explanation": "位置決め・再構成・装置固有名などは、系列名だけでは信号方程式を一意に定められません。対応する撮像方式と装置設定を確認してください。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_0
       }
     ]
   },
@@ -1869,12 +1519,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
             "url": "https://www.gehealthcare.com/en-us/products/magnetic-resonance-imaging/applications/cube"
           }
         ],
-        "guideEquation": {
-          "title": "名称だけでは式を特定できない系列",
-          "formula": "—",
-          "explanation": "位置決め・再構成・装置固有名などは、系列名だけでは信号方程式を一意に定められません。対応する撮像方式と装置設定を確認してください。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        },
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_0,
         "guidePrinciple": "T2強調は横磁化の減衰差を利用し、自由水など長いT2成分が高信号になりやすい撮像です。T2 MapはT2値を推定する定量画像です。"
       },
       {
@@ -1885,12 +1530,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "T2"
         ],
         "equation": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-        "guideEquation": {
-          "title": "T₂強調SEの近似",
-          "formula": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-          "explanation": "長いTRでT₁差を抑え、TEによるT₂減衰差を利用します。FSEでは実効TEやecho trainも信号に影響します。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        },
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_2,
         "guidePrinciple": "T2強調は横磁化の減衰差を利用し、自由水など長いT2成分が高信号になりやすい撮像です。T2 MapはT2値を推定する定量画像です。"
       },
       {
@@ -1899,12 +1539,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
         "terms": [
           "反転回復"
         ],
-        "guideEquation": {
-          "title": "名称だけでは式を特定できない系列",
-          "formula": "—",
-          "explanation": "位置決め・再構成・装置固有名などは、系列名だけでは信号方程式を一意に定められません。対応する撮像方式と装置設定を確認してください。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_0
       }
     ]
   },
@@ -1928,12 +1563,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
             "url": "https://www.gehealthcare.com/en-us/products/magnetic-resonance-imaging/applications/cube"
           }
         ],
-        "guideEquation": {
-          "title": "名称だけでは式を特定できない系列",
-          "formula": "—",
-          "explanation": "位置決め・再構成・装置固有名などは、系列名だけでは信号方程式を一意に定められません。対応する撮像方式と装置設定を確認してください。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        },
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_0,
         "guidePrinciple": "T2強調は横磁化の減衰差を利用し、自由水など長いT2成分が高信号になりやすい撮像です。T2 MapはT2値を推定する定量画像です。"
       },
       {
@@ -1944,12 +1574,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "T2"
         ],
         "equation": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-        "guideEquation": {
-          "title": "T₂強調SEの近似",
-          "formula": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-          "explanation": "長いTRでT₁差を抑え、TEによるT₂減衰差を利用します。FSEでは実効TEやecho trainも信号に影響します。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        },
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_2,
         "guidePrinciple": "T2強調は横磁化の減衰差を利用し、自由水など長いT2成分が高信号になりやすい撮像です。T2 MapはT2値を推定する定量画像です。"
       },
       {
@@ -1983,12 +1608,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "反転回復"
         ],
         "equation": "M_z(TI)/M₀≈1−2·exp(−TI/T₁),  TI_null≈T₁·ln2",
-        "guideEquation": {
-          "title": "反転回復（IR）",
-          "formula": "M_z(TI)/M₀≈1−2·exp(−TI/T₁),  TI_null≈T₁·ln2",
-          "explanation": "理想的な完全反転・十分な回復を仮定した近似です。STIRは脂肪、FLAIRは髄液など、対象のT₁に合わせてTIを選び信号を抑えます。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_3
       },
       {
         "name": "Sag: T1W, T2*, STIR, T2*(3D)",
@@ -2000,12 +1620,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "反転回復"
         ],
         "equation": "M_z(TI)/M₀≈1−2·exp(−TI/T₁),  TI_null≈T₁·ln2",
-        "guideEquation": {
-          "title": "反転回復（IR）",
-          "formula": "M_z(TI)/M₀≈1−2·exp(−TI/T₁),  TI_null≈T₁·ln2",
-          "explanation": "理想的な完全反転・十分な回復を仮定した近似です。STIRは脂肪、FLAIRは髄液など、対象のT₁に合わせてTIを選び信号を抑えます。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_3
       },
       {
         "name": "Ax: STIR",
@@ -2015,12 +1630,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "反転回復"
         ],
         "equation": "M_z(TI)/M₀≈1−2·exp(−TI/T₁),  TI_null≈T₁·ln2",
-        "guideEquation": {
-          "title": "反転回復（IR）",
-          "formula": "M_z(TI)/M₀≈1−2·exp(−TI/T₁),  TI_null≈T₁·ln2",
-          "explanation": "理想的な完全反転・十分な回復を仮定した近似です。STIRは脂肪、FLAIRは髄液など、対象のT₁に合わせてTIを選び信号を抑えます。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_3
       }
     ]
   },
@@ -2039,12 +1649,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "反転回復"
         ],
         "equation": "M_z(TI)/M₀≈1−2·exp(−TI/T₁),  TI_null≈T₁·ln2",
-        "guideEquation": {
-          "title": "反転回復（IR）",
-          "formula": "M_z(TI)/M₀≈1−2·exp(−TI/T₁),  TI_null≈T₁·ln2",
-          "explanation": "理想的な完全反転・十分な回復を仮定した近似です。STIRは脂肪、FLAIRは髄液など、対象のT₁に合わせてTIを選び信号を抑えます。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_3
       },
       {
         "name": "Ax: T1W, STIR, DWI",
@@ -2056,12 +1661,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "反転回復"
         ],
         "equation": "S(b)=S₀·exp(−b·ADC)",
-        "guideEquation": {
-          "title": "拡散減衰（単指数近似）",
-          "formula": "S(b)=S₀·exp(−b·ADC)",
-          "explanation": "bは拡散感度、ADCは見かけの拡散係数です。複数b値から求める近似で、灌流成分や多成分拡散は含みません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_5
       }
     ]
   },
@@ -2089,12 +1689,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
             "url": "https://www.gehealthcare.com/en-us/products/magnetic-resonance-imaging/applications/cube"
           }
         ],
-        "guideEquation": {
-          "title": "名称だけでは式を特定できない系列",
-          "formula": "—",
-          "explanation": "位置決め・再構成・装置固有名などは、系列名だけでは信号方程式を一意に定められません。対応する撮像方式と装置設定を確認してください。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_0
       },
       {
         "name": "Cor: T2*, STIR",
@@ -2105,12 +1700,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "反転回復"
         ],
         "equation": "M_z(TI)/M₀≈1−2·exp(−TI/T₁),  TI_null≈T₁·ln2",
-        "guideEquation": {
-          "title": "反転回復（IR）",
-          "formula": "M_z(TI)/M₀≈1−2·exp(−TI/T₁),  TI_null≈T₁·ln2",
-          "explanation": "理想的な完全反転・十分な回復を仮定した近似です。STIRは脂肪、FLAIRは髄液など、対象のT₁に合わせてTIを選び信号を抑えます。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_3
       }
     ]
   },
@@ -2127,22 +1717,12 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
       {
         "name": "ACLに平行なSag: PDW",
         "principle": "登録された撮像名・補助指定です。略語だけでパルス系列や物理原理を一意に定められない場合があるため、施設の正式プロトコル表・装置メーカー資料で確認してください。",
-        "guideEquation": {
-          "title": "名称だけでは式を特定できない系列",
-          "formula": "—",
-          "explanation": "位置決め・再構成・装置固有名などは、系列名だけでは信号方程式を一意に定められません。対応する撮像方式と装置設定を確認してください。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_0
       },
       {
         "name": "ACLに直交するAx: PDW",
         "principle": "登録された撮像名・補助指定です。略語だけでパルス系列や物理原理を一意に定められない場合があるため、施設の正式プロトコル表・装置メーカー資料で確認してください。",
-        "guideEquation": {
-          "title": "名称だけでは式を特定できない系列",
-          "formula": "—",
-          "explanation": "位置決め・再構成・装置固有名などは、系列名だけでは信号方程式を一意に定められません。対応する撮像方式と装置設定を確認してください。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_0
       }
     ]
   },
@@ -2160,12 +1740,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "反転回復"
         ],
         "equation": "M_z(TI)/M₀≈1−2·exp(−TI/T₁),  TI_null≈T₁·ln2",
-        "guideEquation": {
-          "title": "反転回復（IR）",
-          "formula": "M_z(TI)/M₀≈1−2·exp(−TI/T₁),  TI_null≈T₁·ln2",
-          "explanation": "理想的な完全反転・十分な回復を仮定した近似です。STIRは脂肪、FLAIRは髄液など、対象のT₁に合わせてTIを選び信号を抑えます。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_3
       },
       {
         "name": "Sag: T1W, T2*, STIR",
@@ -2177,12 +1752,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "反転回復"
         ],
         "equation": "M_z(TI)/M₀≈1−2·exp(−TI/T₁),  TI_null≈T₁·ln2",
-        "guideEquation": {
-          "title": "反転回復（IR）",
-          "formula": "M_z(TI)/M₀≈1−2·exp(−TI/T₁),  TI_null≈T₁·ln2",
-          "explanation": "理想的な完全反転・十分な回復を仮定した近似です。STIRは脂肪、FLAIRは髄液など、対象のT₁に合わせてTIを選び信号を抑えます。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_3
       },
       {
         "name": "Ax: T2W, STIR",
@@ -2193,12 +1763,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "反転回復"
         ],
         "equation": "M_z(TI)/M₀≈1−2·exp(−TI/T₁),  TI_null≈T₁·ln2",
-        "guideEquation": {
-          "title": "反転回復（IR）",
-          "formula": "M_z(TI)/M₀≈1−2·exp(−TI/T₁),  TI_null≈T₁·ln2",
-          "explanation": "理想的な完全反転・十分な回復を仮定した近似です。STIRは脂肪、FLAIRは髄液など、対象のT₁に合わせてTIを選び信号を抑えます。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_3
       }
     ]
   },
@@ -2222,12 +1787,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
             "url": "https://www.gehealthcare.com/en-us/products/magnetic-resonance-imaging/applications/cube"
           }
         ],
-        "guideEquation": {
-          "title": "名称だけでは式を特定できない系列",
-          "formula": "—",
-          "explanation": "位置決め・再構成・装置固有名などは、系列名だけでは信号方程式を一意に定められません。対応する撮像方式と装置設定を確認してください。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_0
       },
       {
         "name": "Ax: T1W, T1W FS, T2W, STIR, DWI",
@@ -2240,12 +1800,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "反転回復"
         ],
         "equation": "S(b)=S₀·exp(−b·ADC)",
-        "guideEquation": {
-          "title": "拡散減衰（単指数近似）",
-          "formula": "S(b)=S₀·exp(−b·ADC)",
-          "explanation": "bは拡散感度、ADCは見かけの拡散係数です。複数b値から求める近似で、灌流成分や多成分拡散は含みません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_5
       },
       {
         "name": "CE: 3D FS",
@@ -2253,12 +1808,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
         "terms": [
           "反転回復"
         ],
-        "guideEquation": {
-          "title": "名称だけでは式を特定できない系列",
-          "formula": "—",
-          "explanation": "位置決め・再構成・装置固有名などは、系列名だけでは信号方程式を一意に定められません。対応する撮像方式と装置設定を確認してください。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_0
       }
     ]
   },
@@ -2277,12 +1827,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "反転回復"
         ],
         "equation": "M_z(TI)/M₀≈1−2·exp(−TI/T₁),  TI_null≈T₁·ln2",
-        "guideEquation": {
-          "title": "反転回復（IR）",
-          "formula": "M_z(TI)/M₀≈1−2·exp(−TI/T₁),  TI_null≈T₁·ln2",
-          "explanation": "理想的な完全反転・十分な回復を仮定した近似です。STIRは脂肪、FLAIRは髄液など、対象のT₁に合わせてTIを選び信号を抑えます。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_3
       },
       {
         "name": "Ax: T2W, T1W, STIR, DWI, T2*",
@@ -2296,12 +1841,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "反転回復"
         ],
         "equation": "S(b)=S₀·exp(−b·ADC)",
-        "guideEquation": {
-          "title": "拡散減衰（単指数近似）",
-          "formula": "S(b)=S₀·exp(−b·ADC)",
-          "explanation": "bは拡散感度、ADCは見かけの拡散係数です。複数b値から求める近似で、灌流成分や多成分拡散は含みません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_5
       },
       {
         "name": "CE: 3D FS",
@@ -2309,12 +1849,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
         "terms": [
           "反転回復"
         ],
-        "guideEquation": {
-          "title": "名称だけでは式を特定できない系列",
-          "formula": "—",
-          "explanation": "位置決め・再構成・装置固有名などは、系列名だけでは信号方程式を一意に定められません。対応する撮像方式と装置設定を確認してください。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_0
       }
     ]
   },
@@ -2338,12 +1873,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
             "url": "https://www.gehealthcare.com/en-us/products/magnetic-resonance-imaging/applications/cube"
           }
         ],
-        "guideEquation": {
-          "title": "名称だけでは式を特定できない系列",
-          "formula": "—",
-          "explanation": "位置決め・再構成・装置固有名などは、系列名だけでは信号方程式を一意に定められません。対応する撮像方式と装置設定を確認してください。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_0
       },
       {
         "name": "Ax: T1W, T1W FS, T2W, STIR, DWI",
@@ -2356,12 +1886,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "反転回復"
         ],
         "equation": "S(b)=S₀·exp(−b·ADC)",
-        "guideEquation": {
-          "title": "拡散減衰（単指数近似）",
-          "formula": "S(b)=S₀·exp(−b·ADC)",
-          "explanation": "bは拡散感度、ADCは見かけの拡散係数です。複数b値から求める近似で、灌流成分や多成分拡散は含みません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_5
       },
       {
         "name": "CE: 3D FS",
@@ -2369,12 +1894,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
         "terms": [
           "反転回復"
         ],
-        "guideEquation": {
-          "title": "名称だけでは式を特定できない系列",
-          "formula": "—",
-          "explanation": "位置決め・再構成・装置固有名などは、系列名だけでは信号方程式を一意に定められません。対応する撮像方式と装置設定を確認してください。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_0
       }
     ]
   },
@@ -2393,12 +1913,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "反転回復"
         ],
         "equation": "M_z(TI)/M₀≈1−2·exp(−TI/T₁),  TI_null≈T₁·ln2",
-        "guideEquation": {
-          "title": "反転回復（IR）",
-          "formula": "M_z(TI)/M₀≈1−2·exp(−TI/T₁),  TI_null≈T₁·ln2",
-          "explanation": "理想的な完全反転・十分な回復を仮定した近似です。STIRは脂肪、FLAIRは髄液など、対象のT₁に合わせてTIを選び信号を抑えます。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_3
       },
       {
         "name": "Ax: T2W, T1W, STIR, DWI, T2*",
@@ -2412,12 +1927,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "反転回復"
         ],
         "equation": "S(b)=S₀·exp(−b·ADC)",
-        "guideEquation": {
-          "title": "拡散減衰（単指数近似）",
-          "formula": "S(b)=S₀·exp(−b·ADC)",
-          "explanation": "bは拡散感度、ADCは見かけの拡散係数です。複数b値から求める近似で、灌流成分や多成分拡散は含みません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_5
       },
       {
         "name": "CE: 3D FS",
@@ -2425,12 +1935,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
         "terms": [
           "反転回復"
         ],
-        "guideEquation": {
-          "title": "名称だけでは式を特定できない系列",
-          "formula": "—",
-          "explanation": "位置決め・再構成・装置固有名などは、系列名だけでは信号方程式を一意に定められません。対応する撮像方式と装置設定を確認してください。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_0
       }
     ]
   },
@@ -2449,12 +1954,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "反転回復"
         ],
         "equation": "M_z(TI)/M₀≈1−2·exp(−TI/T₁),  TI_null≈T₁·ln2",
-        "guideEquation": {
-          "title": "反転回復（IR）",
-          "formula": "M_z(TI)/M₀≈1−2·exp(−TI/T₁),  TI_null≈T₁·ln2",
-          "explanation": "理想的な完全反転・十分な回復を仮定した近似です。STIRは脂肪、FLAIRは髄液など、対象のT₁に合わせてTIを選び信号を抑えます。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_3
       },
       {
         "name": "単純 Ax: T1W, STIR",
@@ -2465,12 +1965,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "反転回復"
         ],
         "equation": "M_z(TI)/M₀≈1−2·exp(−TI/T₁),  TI_null≈T₁·ln2",
-        "guideEquation": {
-          "title": "反転回復（IR）",
-          "formula": "M_z(TI)/M₀≈1−2·exp(−TI/T₁),  TI_null≈T₁·ln2",
-          "explanation": "理想的な完全反転・十分な回復を仮定した近似です。STIRは脂肪、FLAIRは髄液など、対象のT₁に合わせてTIを選び信号を抑えます。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_3
       },
       {
         "name": "造影 Cor: T1W FS",
@@ -2479,12 +1974,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "T1"
         ],
         "equation": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-        "guideEquation": {
-          "title": "T₁強調SEの近似",
-          "formula": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-          "explanation": "短いTRでT₁回復差を出しやすくする考え方です。GREや水脂肪分離を併用する実系列では、このSE式はそのまま当てはまりません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_1
       },
       {
         "name": "造影 Ax: T1W FS",
@@ -2493,12 +1983,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "T1"
         ],
         "equation": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-        "guideEquation": {
-          "title": "T₁強調SEの近似",
-          "formula": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-          "explanation": "短いTRでT₁回復差を出しやすくする考え方です。GREや水脂肪分離を併用する実系列では、このSE式はそのまま当てはまりません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_1
       }
     ]
   },
@@ -2523,12 +2008,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "ADC"
         ],
         "equation": "S(b)=S₀·exp(−b·ADC)",
-        "guideEquation": {
-          "title": "拡散減衰（単指数近似）",
-          "formula": "S(b)=S₀·exp(−b·ADC)",
-          "explanation": "bは拡散感度、ADCは見かけの拡散係数です。複数b値から求める近似で、灌流成分や多成分拡散は含みません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_5
       },
       {
         "name": "Cor: IR FRFSE, LAVA-Flex (Water, InPhase, OutPhase)",
@@ -2544,12 +2024,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
             "url": "https://www.gehealthcare.com/en-us/products/magnetic-resonance-imaging/applications/body-mri-for-signa"
           }
         ],
-        "guideEquation": {
-          "title": "反転回復（IR）",
-          "formula": "M_z(TI)/M₀≈1−2·exp(−TI/T₁),  TI_null≈T₁·ln2",
-          "explanation": "理想的な完全反転・十分な回復を仮定した近似です。STIRは脂肪、FLAIRは髄液など、対象のT₁に合わせてTIを選び信号を抑えます。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_3
       },
       {
         "name": "Sag (全脊椎): T1W, SITR",
@@ -2558,12 +2033,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "T1"
         ],
         "equation": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-        "guideEquation": {
-          "title": "T₁強調SEの近似",
-          "formula": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-          "explanation": "短いTRでT₁回復差を出しやすくする考え方です。GREや水脂肪分離を併用する実系列では、このSE式はそのまま当てはまりません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_1
       }
     ]
   },
@@ -2591,12 +2061,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
             "url": "https://www.gehealthcare.com/en-us/products/magnetic-resonance-imaging/applications/swan"
           }
         ],
-        "guideEquation": {
-          "title": "磁化率と位相の関係（概念式）",
-          "formula": "ΔB(r)=B₀·(d*χ)(r),  Δf=γ·ΔB/(2π)",
-          "explanation": "位相から局所磁場を求め、双極子場モデルを用いて磁化率分布χを推定します。実装では背景磁場除去と逆問題の正則化が必要です。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_6
       },
       {
         "name": "T2W Ax 1 mm",
@@ -2606,12 +2071,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "T2"
         ],
         "equation": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-        "guideEquation": {
-          "title": "T₂強調SEの近似",
-          "formula": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-          "explanation": "長いTRでT₁差を抑え、TEによるT₂減衰差を利用します。FSEでは実効TEやecho trainも信号に影響します。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        },
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_2,
         "guidePrinciple": "T2強調は横磁化の減衰差を利用し、自由水など長いT2成分が高信号になりやすい撮像です。T2 MapはT2値を推定する定量画像です。"
       },
       {
@@ -2627,12 +2087,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
             "url": "https://www.gehealthcare.com/en-us/products/magnetic-resonance-imaging/applications/cube"
           }
         ],
-        "guideEquation": {
-          "title": "名称だけでは式を特定できない系列",
-          "formula": "—",
-          "explanation": "位置決め・再構成・装置固有名などは、系列名だけでは信号方程式を一意に定められません。対応する撮像方式と装置設定を確認してください。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_0
       }
     ]
   },
@@ -2649,12 +2104,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "GRE"
         ],
         "equation": "ΔB(r)=B₀·(d*χ)(r),  Δf=γ·ΔB/(2π)",
-        "guideEquation": {
-          "title": "磁化率と位相の関係（概念式）",
-          "formula": "ΔB(r)=B₀·(d*χ)(r),  Δf=γ·ΔB/(2π)",
-          "explanation": "位相から局所磁場を求め、双極子場モデルを用いて磁化率分布χを推定します。実装では背景磁場除去と逆問題の正則化が必要です。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_6
       },
       {
         "name": "SWAN",
@@ -2670,12 +2120,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
             "url": "https://www.gehealthcare.com/en-us/products/magnetic-resonance-imaging/applications/swan"
           }
         ],
-        "guideEquation": {
-          "title": "磁化率と位相の関係（概念式）",
-          "formula": "ΔB(r)=B₀·(d*χ)(r),  Δf=γ·ΔB/(2π)",
-          "explanation": "位相から局所磁場を求め、双極子場モデルを用いて磁化率分布χを推定します。実装では背景磁場除去と逆問題の正則化が必要です。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_6
       },
       {
         "name": "T2W Ax 1 mm",
@@ -2685,12 +2130,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "T2"
         ],
         "equation": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-        "guideEquation": {
-          "title": "T₂強調SEの近似",
-          "formula": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-          "explanation": "長いTRでT₁差を抑え、TEによるT₂減衰差を利用します。FSEでは実効TEやecho trainも信号に影響します。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        },
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_2,
         "guidePrinciple": "T2強調は横磁化の減衰差を利用し、自由水など長いT2成分が高信号になりやすい撮像です。T2 MapはT2値を推定する定量画像です。"
       },
       {
@@ -2706,12 +2146,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
             "url": "https://www.gehealthcare.com/en-us/products/magnetic-resonance-imaging/applications/cube"
           }
         ],
-        "guideEquation": {
-          "title": "名称だけでは式を特定できない系列",
-          "formula": "—",
-          "explanation": "位置決め・再構成・装置固有名などは、系列名だけでは信号方程式を一意に定められません。対応する撮像方式と装置設定を確認してください。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_0
       },
       {
         "name": "内耳FIESTA",
@@ -2748,12 +2183,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "T1"
         ],
         "equation": "S∝ρ·sinα·(1−E₁)/(1−E₁cosα)·exp(−TE/T₂*),  E₁=exp(−TR/T₁)",
-        "guideEquation": {
-          "title": "spoiled GREの近似",
-          "formula": "S∝ρ·sinα·(1−E₁)/(1−E₁cosα)·exp(−TE/T₂*),  E₁=exp(−TR/T₁)",
-          "explanation": "短TR・フリップ角・T₁回復が信号に関わる代表式です。メーカー系列の実装、脂肪抑制、水脂肪分離、並列撮像や再構成はこの式だけでは表せません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_4
       }
     ]
   },
@@ -2775,12 +2205,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "GRE"
         ],
         "equation": "ΔB(r)=B₀·(d*χ)(r),  Δf=γ·ΔB/(2π)",
-        "guideEquation": {
-          "title": "磁化率と位相の関係（概念式）",
-          "formula": "ΔB(r)=B₀·(d*χ)(r),  Δf=γ·ΔB/(2π)",
-          "explanation": "位相から局所磁場を求め、双極子場モデルを用いて磁化率分布χを推定します。実装では背景磁場除去と逆問題の正則化が必要です。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_6
       },
       {
         "name": "メラニン画像 T1W 1.5 mm",
@@ -2789,12 +2214,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "T1"
         ],
         "equation": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-        "guideEquation": {
-          "title": "T₁強調SEの近似",
-          "formula": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-          "explanation": "短いTRでT₁回復差を出しやすくする考え方です。GREや水脂肪分離を併用する実系列では、このSE式はそのまま当てはまりません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_1
       },
       {
         "name": "SWAN",
@@ -2810,12 +2230,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
             "url": "https://www.gehealthcare.com/en-us/products/magnetic-resonance-imaging/applications/swan"
           }
         ],
-        "guideEquation": {
-          "title": "磁化率と位相の関係（概念式）",
-          "formula": "ΔB(r)=B₀·(d*χ)(r),  Δf=γ·ΔB/(2π)",
-          "explanation": "位相から局所磁場を求め、双極子場モデルを用いて磁化率分布χを推定します。実装では背景磁場除去と逆問題の正則化が必要です。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_6
       }
     ]
   },
@@ -2831,12 +2246,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "T1"
         ],
         "equation": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-        "guideEquation": {
-          "title": "T₁強調SEの近似",
-          "formula": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-          "explanation": "短いTRでT₁回復差を出しやすくする考え方です。GREや水脂肪分離を併用する実系列では、このSE式はそのまま当てはまりません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_1
       }
     ]
   },
@@ -2852,12 +2262,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "T1"
         ],
         "equation": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-        "guideEquation": {
-          "title": "T₁強調SEの近似",
-          "formula": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-          "explanation": "短いTRでT₁回復差を出しやすくする考え方です。GREや水脂肪分離を併用する実系列では、このSE式はそのまま当てはまりません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_1
       }
     ]
   },
@@ -2873,12 +2278,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "T1"
         ],
         "equation": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-        "guideEquation": {
-          "title": "T₁強調SEの近似",
-          "formula": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-          "explanation": "短いTRでT₁回復差を出しやすくする考え方です。GREや水脂肪分離を併用する実系列では、このSE式はそのまま当てはまりません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_1
       }
     ]
   },
@@ -2900,12 +2300,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "GRE"
         ],
         "equation": "ΔB(r)=B₀·(d*χ)(r),  Δf=γ·ΔB/(2π)",
-        "guideEquation": {
-          "title": "磁化率と位相の関係（概念式）",
-          "formula": "ΔB(r)=B₀·(d*χ)(r),  Δf=γ·ΔB/(2π)",
-          "explanation": "位相から局所磁場を求め、双極子場モデルを用いて磁化率分布χを推定します。実装では背景磁場除去と逆問題の正則化が必要です。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_6
       }
     ]
   },
@@ -2927,12 +2322,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "GRE"
         ],
         "equation": "ΔB(r)=B₀·(d*χ)(r),  Δf=γ·ΔB/(2π)",
-        "guideEquation": {
-          "title": "磁化率と位相の関係（概念式）",
-          "formula": "ΔB(r)=B₀·(d*χ)(r),  Δf=γ·ΔB/(2π)",
-          "explanation": "位相から局所磁場を求め、双極子場モデルを用いて磁化率分布χを推定します。実装では背景磁場除去と逆問題の正則化が必要です。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_6
       },
       {
         "name": "メラニン画像 T1W 1.5 mm",
@@ -2941,12 +2331,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "T1"
         ],
         "equation": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-        "guideEquation": {
-          "title": "T₁強調SEの近似",
-          "formula": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-          "explanation": "短いTRでT₁回復差を出しやすくする考え方です。GREや水脂肪分離を併用する実系列では、このSE式はそのまま当てはまりません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_1
       }
     ]
   },
@@ -2963,12 +2348,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "GRE"
         ],
         "equation": "ΔB(r)=B₀·(d*χ)(r),  Δf=γ·ΔB/(2π)",
-        "guideEquation": {
-          "title": "磁化率と位相の関係（概念式）",
-          "formula": "ΔB(r)=B₀·(d*χ)(r),  Δf=γ·ΔB/(2π)",
-          "explanation": "位相から局所磁場を求め、双極子場モデルを用いて磁化率分布χを推定します。実装では背景磁場除去と逆問題の正則化が必要です。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_6
       },
       {
         "name": "メラニン画像 T1W 1.5 mm",
@@ -2977,12 +2357,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "T1"
         ],
         "equation": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-        "guideEquation": {
-          "title": "T₁強調SEの近似",
-          "formula": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-          "explanation": "短いTRでT₁回復差を出しやすくする考え方です。GREや水脂肪分離を併用する実系列では、このSE式はそのまま当てはまりません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_1
       }
     ]
   },
@@ -2998,12 +2373,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "T1"
         ],
         "equation": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-        "guideEquation": {
-          "title": "T₁強調SEの近似",
-          "formula": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-          "explanation": "短いTRでT₁回復差を出しやすくする考え方です。GREや水脂肪分離を併用する実系列では、このSE式はそのまま当てはまりません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_1
       }
     ]
   },
@@ -3020,12 +2390,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "GRE"
         ],
         "equation": "ΔB(r)=B₀·(d*χ)(r),  Δf=γ·ΔB/(2π)",
-        "guideEquation": {
-          "title": "磁化率と位相の関係（概念式）",
-          "formula": "ΔB(r)=B₀·(d*χ)(r),  Δf=γ·ΔB/(2π)",
-          "explanation": "位相から局所磁場を求め、双極子場モデルを用いて磁化率分布χを推定します。実装では背景磁場除去と逆問題の正則化が必要です。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_6
       }
     ]
   },
@@ -3042,12 +2407,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "GRE"
         ],
         "equation": "ΔB(r)=B₀·(d*χ)(r),  Δf=γ·ΔB/(2π)",
-        "guideEquation": {
-          "title": "磁化率と位相の関係（概念式）",
-          "formula": "ΔB(r)=B₀·(d*χ)(r),  Δf=γ·ΔB/(2π)",
-          "explanation": "位相から局所磁場を求め、双極子場モデルを用いて磁化率分布χを推定します。実装では背景磁場除去と逆問題の正則化が必要です。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_6
       }
     ]
   },
@@ -3069,12 +2429,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "GRE"
         ],
         "equation": "ΔB(r)=B₀·(d*χ)(r),  Δf=γ·ΔB/(2π)",
-        "guideEquation": {
-          "title": "磁化率と位相の関係（概念式）",
-          "formula": "ΔB(r)=B₀·(d*χ)(r),  Δf=γ·ΔB/(2π)",
-          "explanation": "位相から局所磁場を求め、双極子場モデルを用いて磁化率分布χを推定します。実装では背景磁場除去と逆問題の正則化が必要です。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_6
       },
       {
         "name": "メラニン画像 T1W 1.5 mm",
@@ -3083,12 +2438,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "T1"
         ],
         "equation": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-        "guideEquation": {
-          "title": "T₁強調SEの近似",
-          "formula": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-          "explanation": "短いTRでT₁回復差を出しやすくする考え方です。GREや水脂肪分離を併用する実系列では、このSE式はそのまま当てはまりません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_1
       },
       {
         "name": "SWAN",
@@ -3104,12 +2454,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
             "url": "https://www.gehealthcare.com/en-us/products/magnetic-resonance-imaging/applications/swan"
           }
         ],
-        "guideEquation": {
-          "title": "磁化率と位相の関係（概念式）",
-          "formula": "ΔB(r)=B₀·(d*χ)(r),  Δf=γ·ΔB/(2π)",
-          "explanation": "位相から局所磁場を求め、双極子場モデルを用いて磁化率分布χを推定します。実装では背景磁場除去と逆問題の正則化が必要です。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_6
       },
       {
         "name": "T2W/T1W Sag (小脳)",
@@ -3119,12 +2464,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "T1"
         ],
         "equation": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-        "guideEquation": {
-          "title": "T₁強調SEの近似",
-          "formula": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-          "explanation": "短いTRでT₁回復差を出しやすくする考え方です。GREや水脂肪分離を併用する実系列では、このSE式はそのまま当てはまりません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_1
       }
     ]
   },
@@ -3140,12 +2480,7 @@ const PUBLIC_PROTOCOL_EXPLANATIONS = {
           "T1"
         ],
         "equation": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-        "guideEquation": {
-          "title": "T₁強調SEの近似",
-          "formula": "S∝ρ·(1−exp(−TR/T₁))·exp(−TE/T₂)",
-          "explanation": "短いTRでT₁回復差を出しやすくする考え方です。GREや水脂肪分離を併用する実系列では、このSE式はそのまま当てはまりません。",
-          "caution": "近似モデルです。実際の信号・設定は装置と撮像条件で変わります。"
-        }
+        "guideEquation": SHARED_GUIDE_EQUATIONS.MRI_GUIDE_EQUATION_1
       }
     ]
   },
