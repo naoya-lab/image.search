@@ -1,6 +1,6 @@
 'use strict';
 const mriRelease = {
-  "version": "2.0.1-e69c02f4",
+  "version": "2.0.1-6f25cdb8",
   "assets": {
     "console.html": "6273f6fcc9d4dadaf12f2995b802193d5c65b9e4407cc57d052497f6b256e7a8",
     "data/console-catalog.js": "bcadcd559a871f2413974f10973ee628b11ea7f0cca548c3acf9d5e82c913921",
@@ -8,7 +8,7 @@ const mriRelease = {
     "data/parameter-data.js": "3ab1871f1efe21225e37ca96f4aeab5b0e930f7ea52289b0a5e6e235c10a9261",
     "data/protocol-data.js": "b6566e826a735e1e2943dc7bb8104af28d67270b5cef85927e6645bbbf84b91d",
     "data/protocol-detail-data.js": "f661c91d21f1428a4268d28f56901b9557cf4064fe363cda269cbbfd4540f096",
-    "data/protocol-explanations.js": "e10df87c66757ae1f5cba96d97d36b5731aba1e30983234dce5b160082cb99d1",
+    "data/protocol-explanations.js": "901fd1b381c8d1ec78691d794bee9a57e17bcdd0d69fc9d661b2e350e47d32d6",
     "data/term-catalog.js": "822cc40763806cb6484acde500af39550db60684c89ec285021e31d486bcc58e",
     "data/term-data.js": "0f80150d48944bdc968d035b2e199b3278f6671f0a41879d092be35cffd4d9ed",
     "index.html": "81239c387b9984f881568667b58a302b529190e16abfc698a08a8cc58afc9504",
