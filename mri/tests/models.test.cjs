@@ -4,7 +4,8 @@ const path=require('node:path');
 const vm=require('node:vm');
 const assert=require('node:assert/strict');
 const {test}=require('node:test');
-const source=['models','kspace','console-model','console-catalog','console-data','roi'].map(x=>fs.readFileSync(path.join(__dirname,'..',x+'.js'),'utf8')).join('\n');
+const sources=[['js','models'],['js','kspace'],['js','console-model'],['data','console-catalog'],['data','console-data'],['js','roi']];
+const source=sources.map(([group,name])=>fs.readFileSync(path.join(__dirname,'..',group,name+'.js'),'utf8')).join('\n');
 function check(text){vm.runInNewContext(source+'\n'+text,{assert});}
 test('console catalog has six groups, 72 entries and matching full descriptions',()=>check(`
   assert.equal(consoleCatalog.length,6);
