@@ -39,3 +39,11 @@
 .console-impact li{background:#e5effc;border:1px solid #aec6e3;border-radius:8px;padding:8px;font-size:0.875rem}
 .console-impact b,.console-impact span{display:block}
 @media(max-width:560px){.console-impact{grid-template-columns:1fr}}
+
+/* Readability pass for console explanations */
+.console-detail{max-width:840px;margin:12px auto;padding:clamp(16px,3vw,24px)}
+.console-detail>p{max-width:68ch;line-height:1.85;margin-block:.7em 1em}
+.console-detail dl{display:grid;gap:10px;margin:14px 0}
+.console-detail dl>div{padding:12px 14px;border:1px solid #d5e1ee;border-left:4px solid #6687b2;border-radius:10px;background:#f7faff}
+.console-detail dt{margin-bottom:4px;color:#1d3f6c;font-size:1rem;line-height:1.5}
+.console-detail dd{color:#17283c;line-height:1.85}
