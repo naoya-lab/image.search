@@ -10,7 +10,7 @@ const assetNames=fs.readdirSync(root).filter(name=>
 ).sort();
 const assets=Object.fromEntries(assetNames.map(name=>[name,hash(fs.readFileSync(path.join(root,name)))]));
 const worker=hash(fs.readFileSync(path.join(root,'app-worker.js')));
-const version='2.0.0-'+hash(JSON.stringify({assets,worker})).slice(0,8);
+const version='2.0.1-'+hash(JSON.stringify({assets,worker})).slice(0,8);
 const release="'use strict';\nconst mriRelease = "+JSON.stringify({version,assets},null,2)+';\n';
 const target=path.join(root,'app-release.js');
 if(process.argv.includes('--check')){
