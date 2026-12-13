@@ -49,6 +49,9 @@ const assert=require('node:assert/strict');
     await page.goto(base+'console.html#lab');
     await page.getByRole('heading',{name:'MRI学習ラボ'}).waitFor();
     assert.match(await label(),/-next/);
-    console.log('PWA rejects mixed assets, activates valid updates, preserves storage and loads offline.');
+    await page.getByRole('button',{name:'アプリを更新'}).click();
+    await page.waitForFunction(()=>document.querySelector('.app-version [role="status"]')?.textContent.includes('インターネットに接続できません'));
+    await page.waitForFunction(()=>!document.querySelector('.app-version button')?.disabled);
+    console.log('PWA rejects mixed assets, activates valid updates, preserves storage, loads offline and explains offline update errors.');
   }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(error=>{console.error(error);process.exitCode=1;});
