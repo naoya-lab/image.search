@@ -159,3 +159,16 @@ input:not([type=checkbox]),textarea,select{font-size:max(16px,1rem)}
 .workflow .protocol[data-region-group][hidden]{display:none!important}
 
 .workflow .protocol-sequence-body code,.workflow .reference-card code{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;font-size:var(--mri-reference,.9375rem)}
+
+/* Readability pass for learning explanations */
+.learn-shell{max-width:880px;padding:clamp(16px,3vw,28px)}
+#terms,#parameters,#parameterDetail{max-width:780px;margin-inline:auto}
+#terms>p,#parameters>p,#parameterDetail>p,.learn-card>p{max-width:68ch;line-height:1.85;margin-block:.7em 1em}
+.learn-card{padding:clamp(16px,3vw,24px)}
+#parameterDetail h2{margin-block:1.25rem .55rem;line-height:1.45}
+.metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.metric{padding:12px 14px;border:1px solid var(--line);border-left:4px solid #6687b2}
+.metric dt{margin-bottom:4px;font-size:.9375rem;line-height:1.5}
+.metric dd{font-size:1rem;line-height:1.8}
+#parameterDetail .warning{margin-block:1rem;line-height:1.75}
+@media(max-width:600px){.metrics{grid-template-columns:1fr}}
