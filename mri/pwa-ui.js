@@ -47,7 +47,19 @@
         reg.waiting.postMessage({type:'MRI_ACTIVATE_UPDATE'});
         status.textContent='新しいバージョンを開いています…';
       }else status.textContent=reg.active?'表示中のバージョンは最新です。':'キャッシュを準備しています。';
-    }catch(error){status.textContent='更新できませんでした。オンライン接続を確認してください。';}
+    }catch(error){
+      console.warn('[MRI Assist] update failed',error);
+      const message=String(error?.message||error||'');
+      if(!navigator.onLine){
+        status.textContent='インターネットに接続できません。接続後にもう一度「アプリを更新」を押してください。';
+      }else if(message.includes('整合性')||message.includes('digest mismatch')||message.includes('Missing MRI asset')){
+        status.textContent='更新ファイルの確認に失敗しました。少し待ってから再試行してください。';
+      }else if(message.includes('時間がかかっています')){
+        status.textContent='更新の確認がタイムアウトしました。通信状態を確認して再試行してください。';
+      }else{
+        status.textContent='更新サーバーへの確認に失敗しました。ページを再読み込みしてから再試行してください。';
+      }
+    }
     finally{if(!activating)button.disabled=false;}
   };
 })();
