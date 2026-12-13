@@ -17,7 +17,7 @@ const mriRenderClient=(()=>{
       dispatch();
     }
     try{
-      if(!worker)worker=new Worker('./console-render-worker.js');
+      if(!worker)worker=new Worker('./js/console-render-worker.js');
       worker.onmessage=({data})=>done(data.error,data.pixels);
       worker.onerror=()=>{worker.terminate();worker=null;fallback();};
       worker.postMessage({id:request.key,config:request.config});

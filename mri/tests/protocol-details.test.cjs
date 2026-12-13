@@ -5,7 +5,8 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const dir=path.join(__dirname,'..');
-const read=name=>fs.readFileSync(path.join(dir,name+'.js'),'utf8');
+const jsFiles=new Set(['workflow','sequence-name']);
+const read=name=>fs.readFileSync(path.join(dir,jsFiles.has(name)?'js':'data',name+'.js'),'utf8');
 const workflow=read('workflow');
 const fragment=workflow.slice(workflow.indexOf('function sequenceName'),workflow.indexOf('function filterFacilityProtocols'));
 const ctx=vm.createContext({assert,URL,document:{addEventListener(){}},
