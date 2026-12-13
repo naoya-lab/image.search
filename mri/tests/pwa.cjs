@@ -12,12 +12,13 @@ const assert=require('node:assert/strict');
   let tamper=false;
   const server=http.createServer(async(request,response)=>{
     const url=new URL(request.url,'http://localhost');
-    const name=url.pathname.replace(/^\/mri\//,'')||'index.html';
-    if(path.basename(name)!==name){response.writeHead(404).end();return;}
+    const name=decodeURIComponent(url.pathname.replace(/^\/mri\//,'')||'index.html');
+    const filePath=path.resolve(directory,name);
+    if(filePath!==directory&&!filePath.startsWith(directory+path.sep)){response.writeHead(404).end();return;}
     try{
-      let content=await fs.readFile(path.join(directory,name));
+      let content=await fs.readFile(filePath);
       if(name==='app-release.js'&&revision)content=Buffer.from(content.toString().replace(/("version": "[^"]+)/,'$1'+revision));
-      if(name==='console-catalog.js'&&tamper)content=Buffer.concat([content,Buffer.from('\n// damaged')]);
+      if(name==='data/console-catalog.js'&&tamper)content=Buffer.concat([content,Buffer.from('\n// damaged')]);
       const type={html:'text/html',js:'text/javascript',css:'text/css',webmanifest:'application/manifest+json'}[name.split('.').at(-1)];
       response.writeHead(200,{'Content-Type':type||'application/octet-stream','Cache-Control':'no-store'}).end(content);
     }catch{response.writeHead(404).end();}
