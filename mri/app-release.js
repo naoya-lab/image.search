@@ -1,8 +1,8 @@
 'use strict';
 const mriRelease = {
-  "version": "2.0.0-768c9da6",
+  "version": "2.0.1-0b3948a2",
   "assets": {
-    "assist.css": "0fd2f8b0d450e8f10da0d7aa714c5ed8aa989a598a766a1d3d413848338c02ad",
+    "assist.css": "94d79c3389db820573c74cf0b5d19bc761ab2ee4ae29e1a79a690fcc2a9cdbfe",
     "backup-ui.js": "6322278d3bda5f2914c52c33fce84cbf91d0012c7e1d8908f7a32cffd59c780a",
     "backup.js": "54fad7b83af20bbe4e9f73687ce1473e21ba84f9bf218096f45edfc8d788a6ca",
     "console-catalog.js": "bcadcd559a871f2413974f10973ee628b11ea7f0cca548c3acf9d5e82c913921",
@@ -11,7 +11,7 @@ const mriRelease = {
     "console-links.js": "ac38ba86e7b73f8ff529af7526d710f87d5b583eb984561f65432eec888730d8",
     "console-model.js": "d410bca878bc4c055516fa943d5aa097bab17d4a441aa749f9cb67f7eb62aad6",
     "console-render-worker.js": "84c8fba8442c9f53aef39c8a859daf52c640364591d3650542ad15196a5f8aeb",
-    "console.css": "485581d1de90549bba2ba72c1cc8540438c86ef224bedf60fa11d5fc133d8ed7",
+    "console.css": "44870bcbcc1ae6aac1ce1bcd67466925b1c9462ed47098555c5c040bbe211d79",
     "console.html": "3116b320951f0ddf6483f7ddb1493dc520f653fd50960905e9c9676b7097dfa8",
     "console.js": "c1b6b21a46743ec9e82a0350fe7be22052498195bb58433886482c1f44111fd0",
     "data-audit.js": "eb00d2e9586ce7c320a486d1aed6ce019488ab0bc9df0755636be5db271d89ce",
