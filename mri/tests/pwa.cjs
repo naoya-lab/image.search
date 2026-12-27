@@ -45,6 +45,7 @@ const assert=require('node:assert/strict');
     revision='-next';tamper=false;
     await page.getByRole('button',{name:'アプリを更新'}).click();
     await page.waitForFunction(()=>document.querySelector('.app-version span')?.textContent.includes('-next'));
+    await page.getByText('アプリを更新しました。',{exact:true}).waitFor();
     assert.equal(await page.evaluate(()=>localStorage.getItem('imagingAssistMRI.library.v1')),'{"favorites":[]}');
     await context.setOffline(true);
     await page.goto(base+'console.html#lab');

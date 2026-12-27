@@ -10,7 +10,7 @@
   label.textContent='MRI Assist '+mriRelease.version;
   const refreshConnection=()=>{
     if(!navigator.onLine)status.textContent='オフラインです。接続後に更新できます。';
-    else if(status.textContent.startsWith('オフラインです'))status.textContent='';
+    else if(/^(オフラインです|インターネットに接続できません)/.test(status.textContent))status.textContent='';
   };
   window.addEventListener('offline',refreshConnection);
   window.addEventListener('online',refreshConnection);
@@ -48,6 +48,10 @@
     });
   }
   button.onclick=async()=>{
+    if(!navigator.onLine){
+      status.textContent='インターネットに接続できません。接続後にもう一度「アプリを更新」を押してください。';
+      return;
+    }
     button.disabled=true;status.textContent='更新を確認しています…';
     try{
       const reg=await registration;

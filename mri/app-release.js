@@ -1,6 +1,6 @@
 'use strict';
 const mriRelease = {
-  "version": "2.0.1-83f46305",
+  "version": "2.0.1-012f69c8",
   "assets": {
     "console.html": "a551401cf40ccd7469f0fc654f2e2b4291f2bae712c9a2368ff6ee5525efa2a9",
     "data/console-catalog.js": "bcadcd559a871f2413974f10973ee628b11ea7f0cca548c3acf9d5e82c913921",
@@ -29,7 +29,7 @@ const mriRelease = {
     "js/library.js": "55ef9cfe198289c812ddf86e691009fee626fc1c18ea22effb71ce4f0d325725",
     "js/models.js": "ca23b4666f9d08866d624fa01a020d9dacce84ec0b10049e6a675a784bfdb9be",
     "js/physics-lessons.js": "fd46df37175677f8b8ce87f01f0637919b7a782165ef1b2b4b266279d60fa0a7",
-    "js/pwa-ui.js": "f00cf254b196b882fd44a21714e566a2b579d4d27dd86e35f27d3ad0b21e0564",
+    "js/pwa-ui.js": "0bc2c400df177578979dd667730e59da4584f3cdc3403504e0c38e35d94fbd81",
     "js/quiz.js": "7aca3808aa88fc4502f81abebc4ccd1c94b8dca8af3daca8c9063f0af6bdb036",
     "js/render-client.js": "6f6016d04f8aadf0c79948bc44a8d1b53fedee53eac6a3e3bd486fef627faa83",
     "js/roi.js": "e4f202b559d60c5a25d30c8dd684cb30129cd486e6a9f5a0225f82c690765717",
