@@ -76,8 +76,13 @@ const consoleCompare = (() => {
     root.className='console-comparison';
     function render(){
       root.replaceChildren();
-      n(root,'h3','変更前と変更後');
-      const comparison=n(root,'div');comparison.className='console-images';
+      n(root,'h3','MRI模式画像の比較');
+      n(root,'p','学習用ファントムです。診断画像としては使用できません。');
+      const imageStatus=n(root,'p','模式画像を描画しています…');
+      imageStatus.setAttribute('role','status');
+      const retry=n(root,'button','画像を再描画');
+      retry.type='button';retry.hidden=true;retry.onclick=queue;
+      const comparison=n(root,'div');comparison.className='console-images';comparison.hidden=true;
       const makeImage=title=>{
         const fig=n(comparison,'figure'),canvas=n(fig,'canvas');
         canvas.width=canvas.height=M.size;
@@ -93,7 +98,7 @@ const consoleCompare = (() => {
       const geometry=n(root,'div');geometry.className='console-geometry';
       const assumptions=n(root,'details');
       n(assumptions,'summary','計算式・モデル条件');
-      n(assumptions,'p','逐次2D直交型のスピンエコーを例に、S = ρ(1−exp(−TR/T1)) exp(−TE/T2) exp(−b·ADC)。T1・T2・TR・TEはms、bはs/mm²、ADCはmm²/sです。');
+      n(assumptions,'p','逐次2D直交型SEの例：S = ρ(1−exp(−TR/T1)) exp(−TE/T2)。DWIの例ではさらに exp(−b·ADC) を掛けます。T1・T2・TR・TEはms、bはs/mm²、ADCはmm²/sです。');
       n(assumptions,'p','画素幅 = 各軸FOV / 取得マトリクス。相対SNR ∝ 信号 × ボクセル体積 × √NEX / (√BW·g√R)。帯域幅はHz/pixel、g=1は非加速時。組織AのSNRとA–BのCNRを仮想ノイズで比較。コイル、再構成、校正を固定した近似です。');
       n(assumptions,'p','単一断面のSE収集時間 = TR × ceil(位相ライン数 × オーバーサンプリング倍率 / R) × NEX。位相折返し抑制の例では2倍の位相ラインを取得し、元の範囲だけを表示。固定NEX、校正ライン・準備・待ち時間なし。多断面、拡散EPI、同期、実機の時間は条件依存です。');
       n(assumptions,'p','Partial Fourierは位相方向の非対称マスクとゼロ充填再構成。実機のhomodyneやPOCSは再現しません。加速はライン数・g-factorの統計モデルで、コイル別の展開処理は計算しません。');
@@ -157,17 +162,28 @@ const consoleCompare = (() => {
         metrics.replaceChildren();
         if(error){
           displayed=[];roiResults.replaceChildren();
+          comparison.hidden=true;imageStatus.textContent='入力条件を確認してください。';retry.hidden=true;
           for(const canvas of [left,right])canvas.getContext('2d').clearRect(0,0,M.size,M.size);
           return;
         }
-        mriRenderClient.frame(before,JSON.stringify(before),(err,first)=>{
-          if(id!==renderId||!root.contains(left)||!root.isConnected)return;
-          if(err){validation.textContent=err;return;}
-          mriRenderClient.frame(after,JSON.stringify(after),(err2,second)=>{
-            if(id!==renderId||!root.contains(left)||!root.isConnected)return;
-            if(err2){validation.textContent=err2;return;}
-            displayed=[first,second];annotate();
-          });
+        retry.hidden=true;
+        imageStatus.textContent='模式画像を描画しています…';
+        const current=()=>id===renderId&&root.contains(left)&&root.isConnected;
+        mriRenderClient.pair(before,after,current,(failure,frames)=>{
+          if(failure){
+            imageStatus.textContent='模式画像を描画できませんでした。'+failure;
+            retry.hidden=false;
+            return;
+          }
+          try{
+            displayed=frames;
+            annotate();
+            comparison.hidden=false;
+            imageStatus.textContent='';
+          }catch{
+            imageStatus.textContent='模式画像を表示できませんでした。';
+            retry.hidden=false;
+          }
         });
         const phantomNames={head:'頭部',abdomen:'腹部',uniform:'均一'};
         left.nextElementSibling.textContent='基準 · '+before.sequence+' · '+phantomNames[before.phantom]+' '+before.plane;

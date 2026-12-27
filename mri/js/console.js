@@ -122,40 +122,42 @@ function renderConsoleDetail(name,group,item){
   consoleNode(consoleDetail,'p',consoleClasses[classification]).className='console-class';
   const overview=consoleNode(consoleDetail,'section');
   consoleNode(overview,'h3','概要');
-  consoleNode(overview,'p',ja+' · '+purpose);
-  const comparison=consoleCompare.mount(consoleDetail,related,consoleSeries.value);
-  consoleNode(consoleDetail,'h3','原理と影響');
-
   const lesson=consoleLesson[related];
+  const parameter=Object.values(mriParameters).find(entry=>entry.key===related);
   const glossaryKey=mriTerms.resolve(lesson?.[0]||related||'');
   const entry=glossaryKey&&mriTerms.entries[glossaryKey];
-  const diagram=consoleNode(consoleDetail,'ol');
-  diagram.className='console-impact';
-  diagram.setAttribute('aria-label','パラメータの影響関係図');
-  for(const [title,text] of [
-    ['設定',ja],
-    ['取得・信号',lesson?.[1]||entry?.principle||purpose],
-    ['画像・時間',impact]
-  ]){
-    const step=consoleNode(diagram,'li');
-    consoleNode(step,'b',title);consoleNode(step,'span',text);
-  }
-
-  const handling=classification===4?'メーカー資料で仕様、対象系列、ソフトウェア版を確認。':'収集・再構成条件や操作する対象によって異なります。';
-  const list=consoleNode(consoleDetail,'dl');
-  function row(label,value){
+  const modeled=classification<3;
+  const direction=modeled&&consoleDirections[related];
+  const definition=consoleNode(overview,'dl');
+  function addRow(list,label,value){
     consoleNode(list,'dt',label);
     return consoleNode(list,'dd',value);
   }
-  row('装置上の名称',name);
-  row('日本語名称',ja);
-  row('一言で分かる説明',ja+'の項目です。');
-  row('使用目的',purpose);
-  row('変更した場合のメリット',lesson?.[2]||(classification===3?purpose:'影響は設定内容と適用する方式によります。'));
-  row('変更した場合のデメリット',lesson?.[3]||handling);
-  row('画像・撮像時間への影響',impact);
-  row('物理的な理由',lesson?.[1]||entry?.principle||
-    (classification===3?'項目の表示や操作そのものは、励起や信号取得のパラメータではありません。':handling));
+  addRow(definition,'何を調整するか',purpose);
+  if(modeled&&(parameter||direction)){
+    addRow(definition,'値を上げる・有効にすると',direction?.[0]||parameter.up);
+    addRow(definition,'値を下げる・無効にすると',direction?.[1]||parameter.down);
+  }else{
+    addRow(definition,'操作・選択による変化',impact);
+  }
+  const comparison=consoleCompare.mount(consoleDetail,related,consoleSeries.value);
+  if(!comparison){
+    consoleNode(consoleDetail,'h3','MRI模式画像の比較');
+    consoleNode(consoleDetail,'p','この項目は画像を比較できる定量モデルの対象外です。');
+  }
+  consoleNode(consoleDetail,'h3','変化する物理的な理由');
+  consoleNode(consoleDetail,'p',(modeled&&parameter?.reason)||lesson?.[1]||entry?.principle||
+    (classification===3?'表示や操作は励起・信号取得とは別です。撮像条件に反映されるかは操作先を確認してください。':impact));
+  consoleNode(consoleDetail,'h3','SNR・CNR・分解能・撮像時間・SAR・アーチファクトへの影響');
+  const list=consoleNode(consoleDetail,'dl');
+  const row=(label,value)=>addRow(list,label,value);
+  const effects=modeled&&consoleEffects[related];
+  if(effects){
+    row('SNR・CNR',effects[0]);
+    row('分解能・撮像時間',effects[1]);
+    row('アーチファクト',effects[2]);
+  }else row('画像・撮像時間',impact);
+  row('SAR',classification===3?'表示・操作単独では評価対象になりません。':'患者・コイル・RFパルス列などに依存します。安全性の判定には実機の表示を確認してください。');
   const connections=row('関連するパラメータ');
   if(related==='施設プロトコル')consoleNode(connections,'a','施設プロトコルを開く').href='./index.html#settings';
   else if(entry)consoleNode(connections,'a',entry.name+'の用語・図を開く').href='./learning.html#term/'+encodeURIComponent(glossaryKey);
@@ -167,8 +169,10 @@ function renderConsoleDetail(name,group,item){
     const a=consoleNode(connections,'a',candidate.name+' · '+consoleCatalog[candidate.group][0]);
     a.href=itemHref(candidate.group,candidate.item).replace('./console.html','');
   }
-  const equations=row('数式と図',lesson?.[1]||'項目単独の数式や画像化は、仕様と適用条件から判断します。');
+  const equations=consoleNode(consoleDetail,'section');
+  consoleNode(equations,'h3','数式と図');
   if(entry?.equation)consoleNode(equations,'code',entry.equation.formula).className='equation';
+  else if(modeled&&parameter?.reason)consoleNode(equations,'p',parameter.reason);
   if(classification===2&&!comparison&&entry?.figure)stopConsoleFigure=mriFigures.mount(equations,entry.figure);
   const references=consoleNode(consoleDetail,'section');
   consoleNode(references,'h3','参考文献');

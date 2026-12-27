@@ -172,3 +172,13 @@ input:not([type=checkbox]),textarea,select{font-size:max(16px,1rem)}
 .metric dd{font-size:1rem;line-height:1.8}
 #parameterDetail .warning{margin-block:1rem;line-height:1.75}
 @media(max-width:600px){.metrics{grid-template-columns:1fr}}
+
+.home-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,235px),1fr));align-items:stretch}
+.home-grid a{min-width:0;min-height:44px;overflow-wrap:break-word}
+.home-grid strong,.facility-protocol-title{word-break:normal;overflow-wrap:anywhere}
+.app-version>[role="status"]{flex-basis:100%}
+.footer{flex-wrap:wrap}
+.workflow select,.workflow .protocol>summary,.workflow .result>details>summary,.term-sheet button{min-height:44px}
+.workflow .result>details>summary{align-content:center}
+.compare-grid:has(canvas){grid-template-columns:repeat(2,minmax(0,1fr))}
+.compare-grid canvas{max-width:100%}

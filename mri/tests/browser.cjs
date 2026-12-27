@@ -33,6 +33,20 @@ const browserPath=process.env.MRI_CHROMIUM;
     await page.locator('#console-query').fill('');
     await page.locator('#console-saved').selectOption('favorites');
     assert.equal(await page.locator('#console-items a').count(),1);
+    const te=items.find(([, ,name])=>name==='TE');
+    await page.goto(base+'console.html#group-'+te[0]+'/item-'+te[1]);
+    await page.locator('.console-images').waitFor();
+    const tePixels=()=>page.locator('.console-images canvas').evaluateAll(images=>images.map(canvas=>
+      [...canvas.getContext('2d').getImageData(256,256,1,1).data]));
+    const initialTe=await tePixels();
+    assert.deepEqual(initialTe[0],initialTe[1]);
+    assert.ok(initialTe[0][0]>0&&initialTe[0][3]===255);
+    await page.locator('[data-control=te]').fill('150');
+    await page.waitForFunction(()=>{
+      const images=[...document.querySelectorAll('.console-images canvas')];
+      const value=canvas=>canvas.getContext('2d').getImageData(256,256,1,1).data[0];
+      return value(images[0])>value(images[1]);
+    });
     await page.goto(base+'console.html#group-1/item-3');
     await page.locator('[data-control=wrap]').waitFor();
     await page.waitForFunction(()=>document.querySelector('canvas')?.getContext('2d').getImageData(256,256,1,1).data[3]===255);
@@ -64,6 +78,25 @@ const browserPath=process.env.MRI_CHROMIUM;
     assert.match(await page.locator('#parameterDetail').innerText(),/%/);
     await page.goto(base+'index.html#settings');
     assert.ok(await page.locator('#protocolList details').count()>=52);
+    await page.locator('#facilityDepartment').selectOption('unset');
+    assert.ok(await page.locator('#protocolList > details:not([hidden])').count()>0);
+    await page.goto(base+'index.html#request');
+    await page.locator('#request').fill('急性期脳梗塞');
+    await page.locator('#searchBtn').click();
+    await page.getByText('一致する施設プロトコルはありません。').waitFor();
+    await page.getByRole('link',{name:'DWIの用語解説'}).waitFor();
+    await page.getByRole('button',{name:'この検査を新規登録'}).click();
+    assert.equal(await page.locator('#pPurpose').inputValue(),'急性期脳梗塞');
+    await page.reload();
+    assert.equal(await page.locator('#pPurpose').inputValue(),'急性期脳梗塞');
+    await page.goto(base+'learning.html#terms');
+    await page.locator('#termCategory').selectOption('メーカー固有名称');
+    await page.locator('#termQuery').fill('LAVA');
+    await page.getByRole('button',{name:/LAVA/}).click();
+    await page.locator('.term-sheet[open] h2').waitFor();
+    await page.getByRole('button',{name:'閉じる',exact:true}).click();
+    assert.equal(await page.locator('#termQuery').inputValue(),'LAVA');
+    await page.goto(base+'index.html#settings');
     const backup=await page.evaluate(async()=>{
       const db=await openReferenceDb();
       try{

@@ -127,18 +127,44 @@ const mriTerms = (() => {
     principle:'準備パルスと3D GRE読み出しを組み合わせる。', caution:'磁化準備と読み出し条件は装置の版・プロトコルに依存。',
     related:['IR','SPGR'],sources:[source('GE HealthCare MRI applications',
     'https://www.gehealthcare.com/en-in/products/magnetic-resonance-imaging/mr-applications','BRAVOのT1強調とその他のGEアプリケーションを紹介。')]};
-  const aliases = {...makerAliases,'Parallel Imaging':'パラレルイメージング', 'k space':'k空間', 'k-space':'k空間','拡散強調':'DWI', 'spoiling':'RF Spoiling','Spoiled gradient echo':'SPGR','反転回復':'IR'};
-  const normalize = value => String(value).normalize('NFKC').toLocaleLowerCase('ja');
-  const resolve = name => {
-    const query = normalize(name).trim();
-    const alias = Object.keys(aliases).find(key=>normalize(key)===query);
-    return alias ? aliases[alias] : Object.keys(terms).find(key=>normalize(key)===query);
+  const categories={
+    '基礎物理':['T1','T2','T2*','k空間'],
+    'パルスシーケンス':['SE','FSE','GRE','SPGR','SSFP','balanced SSFP','IR','FLAIR','EPI','RF Spoiling','spoiling','QSM','MR elastography'],
+    '血管撮像':['TOF','TOF-SPGR'],
+    '拡散・灌流':['DWI','ADC','ASL','T2 shine-through'],
+    '脂肪抑制':['Dixon','STIR','PDFF'],
+    'アーチファクト':['Chemical Shift','Susceptibility Artifact','Aliasing','Motion Artifact'],
+    '装置設定':['TR','TE','TI','パラレルイメージング'],
+    'MRI安全管理':['SAR','MR Conditional']
   };
-  return {entries:terms,resolve,normalize,basics,search(query){
+  const safety={title:'MRI Safety',publisher:'FDA',url:'https://www.fda.gov/radiation-emitting-products/mri-magnetic-resonance-imaging/mri-safety'};
+  terms.SAR={name:'SAR',full:'Specific Absorption Rate',ja:'比吸収率',
+    summary:'RFエネルギーが単位質量あたりに吸収される割合。単位はW/kgです。',
+    caution:'患者・コイル・シーケンス・装置条件に依存します。施設手順と使用機器の条件を確認してください。',sources:[safety]};
+  terms['MR Conditional']={name:'MR Conditional',ja:'条件付きMR適合',
+    summary:'定められた使用条件を全て満たす場合にMR環境で安全に使用できると示された機器の区分。',
+    caution:'製品・型式を特定し、磁場強度、RF、勾配、撮像時間などの全条件を製品資料と施設手順で確認してください。',sources:[safety]};
+  for(const [category,keys] of Object.entries(categories)){
+    for(const key of keys)terms[key].category=category;
+  }
+  for(const entry of Object.values(terms)){
+    if(entry.category==='メーカー呼称')entry.category='メーカー固有名称';
+  }
+  const aliases={...makerAliases,'Parallel Imaging':'パラレルイメージング','k space':'k空間','k-space':'k空間',
+    '拡散強調':'DWI','拡散強調画像':'DWI','Spoiled gradient echo':'SPGR','反転回復':'IR','TSE':'FSE','spin echo':'SE'};
+  const canonical=key=>aliases[key]||key;
+  const normalize=value=>String(value).normalize('NFKC').toLocaleLowerCase('ja').replace(/[‐‑–−]/g,'-');
+  const resolve=name=>{
+    const query=normalize(name).trim();
+    const key=[...Object.keys(aliases),...Object.keys(terms)].find(key=>normalize(key)===query);
+    return key&&canonical(key);
+  };
+  const listed=Object.entries(terms).filter(([key])=>canonical(key)===key&&key!=='ti');
+  return {entries:terms,resolve,normalize,basics,categories:[...Object.keys(categories),'メーカー固有名称'],search(query,category){
     const words=normalize(query).trim().split(/\s+/);
-    return Object.entries(terms).filter(([key,entry])=>{
+    return listed.filter(([key,entry])=>{
       const haystack=normalize([key,entry.full,entry.ja,entry.summary,entry.category,...Object.keys(aliases).filter(alias=>aliases[alias]===key)].join(' '));
-      return words.every(word=>haystack.includes(word));
+      return (!category||entry.category===category)&&words.every(word=>haystack.includes(word));
     });
   }};
 })();

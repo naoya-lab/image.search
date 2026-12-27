@@ -7,7 +7,20 @@
   const button=document.createElement('button');
   button.type='button';button.textContent='アプリを更新';
   const status=document.createElement('span');status.setAttribute('role','status');
-  label.textContent='MRI Assist '+mriRelease.version+' · OCR、Gemini、外部文献はオンライン接続が必要です。';
+  label.textContent='MRI Assist '+mriRelease.version;
+  const refreshConnection=()=>{
+    if(!navigator.onLine)status.textContent='オフラインです。接続後に更新できます。';
+    else if(status.textContent.startsWith('オフラインです'))status.textContent='';
+  };
+  window.addEventListener('offline',refreshConnection);
+  window.addEventListener('online',refreshConnection);
+  refreshConnection();
+  try{
+    if(sessionStorage.getItem('mri-update-from')!==null&&sessionStorage.getItem('mri-update-from')!==mriRelease.version){
+      sessionStorage.removeItem('mri-update-from');
+      status.textContent='アプリを更新しました。';
+    }
+  }catch{}
   row.append(label,button,status);
   const footer=document.querySelector('footer');
   if(footer)footer.append(row);else document.body.append(row);
@@ -44,6 +57,7 @@
       if(installing?.state==='redundant'&&!reg.waiting)throw Error('配信ファイルの整合性を確認できませんでした。');
       if(reg.waiting){
         activating=true;
+        try{sessionStorage.setItem('mri-update-from',mriRelease.version);}catch{}
         reg.waiting.postMessage({type:'MRI_ACTIVATE_UPDATE'});
         status.textContent='新しいバージョンを開いています…';
       }else status.textContent=reg.active?'表示中のバージョンは最新です。':'キャッシュを準備しています。';

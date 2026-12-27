@@ -10,7 +10,7 @@ function addNode(parent,tag,text,classes){
 }
 function renderTerms(){
   const list=byId('termResults');
-  const entries=mriTerms.search(byId('termQuery').value);
+  const entries=mriTerms.search(byId('termQuery').value,byId('termCategory').value);
   list.replaceChildren();
   byId('termCount').textContent=entries.length+'件';
   for(const [key,entry] of entries){
@@ -20,6 +20,8 @@ function renderTerms(){
     button.onclick=()=>mriTermPanel.open(key);
   }
 }
+for(const category of mriTerms.categories)byId('termCategory').add(new Option(category,category));
+byId('termCategory').addEventListener('change',renderTerms);
 byId('termQuery').addEventListener('input',renderTerms);
 renderTerms();
 
@@ -41,17 +43,17 @@ function renderParameters(){
 renderParameters();
 
 const phantomSize=consoleModel.size;
-function renderLearningPair(canvases,reference,after,entry,current){
+function renderLearningPair(canvases,reference,after,entry,current,finish){
   const sequence=entry.model==='GRE'?'SPGR':entry.model;
   const config=p=>({...consoleModel.defaults,...p,sequence,freqMatrix:p.matrix,phaseMatrix:p.matrix,
     phantom:entry.key==='slice'?'uniform':'head'});
   const left=config(reference),right=config(after);
-  mriRenderClient.frame(left,JSON.stringify(left),(error,first)=>{
-    if(error||!current())return;
-    mriRenderClient.frame(right,JSON.stringify(right),(error2,second)=>{
-      if(error2||!current())return;
-      consoleModel.paint(canvases[0],first,.78);consoleModel.paint(canvases[1],second,.78);
-    });
+  mriRenderClient.pair(left,right,current,(error,frames)=>{
+    if(error){finish(error);return;}
+    try{
+      canvases.forEach((canvas,index)=>consoleModel.paint(canvas,frames[index],.78));
+      finish();
+    }catch{finish('キャンバスへ描画できませんでした。');}
   });
 }
 const modelNotes={
@@ -99,7 +101,9 @@ function showParameter(name){
   const output=addNode(inputLabel,'output');output.htmlFor='parameterValue';
   const range=addNode(root,'input');range.type='range';range.id='parameterValue';
   Object.assign(range,{min:entry.min,max:entry.max,step:entry.step,value:base[entry.key]});
-  const compare=addNode(root,'div','', 'compare-grid');
+  const imageStatus=addNode(root,'p','模式画像を描画しています…');imageStatus.setAttribute('role','status');
+  const retry=addNode(root,'button','画像を再描画');retry.type='button';retry.hidden=true;retry.onclick=update;
+  const compare=addNode(root,'div','', 'compare-grid');compare.hidden=true;
   const canvases=['変更前','変更後'].map(label=>{
     const figure=addNode(compare,'figure');
     const canvas=addNode(figure,'canvas');canvas.width=canvas.height=phantomSize;
@@ -127,13 +131,20 @@ function showParameter(name){
     output.value=value+' '+entry.unit;
     const error=mriModels.validate(entry.model,next);
     validation.textContent=error;
+    retry.hidden=true;
+    imageStatus.textContent=error?'入力条件を確認してください。':'模式画像を描画しています…';
     if(error){
       for(const [field] of outputs)field.textContent='—';
+      compare.hidden=true;
       for(const canvas of canvases)canvas.getContext('2d').clearRect(0,0,phantomSize,phantomSize);
       return;
     }
     const result=mriModels.metrics(entry.model,next);
-    renderLearningPair(canvases,base,next,entry,()=>id===renderId&&canvases[0].isConnected);
+    renderLearningPair(canvases,base,next,entry,()=>id===renderId&&canvases[0].isConnected,error=>{
+      imageStatus.textContent=error?'模式画像を描画できませんでした。'+error:'';
+      retry.hidden=!error;
+      if(!error)compare.hidden=false;
+    });
     for(const [field,display,key] of outputs){
       const before=display(initial), after=display(result);
       const percentKey={SNR:'snr',CNR:'cnr',撮像時間:'scanSeconds'}[key];

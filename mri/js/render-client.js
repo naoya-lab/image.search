@@ -3,36 +3,61 @@
 const mriRenderClient=(()=>{
   const frameCache=new Map();
   let worker, active=false, pending;
+  function releaseWorker(){
+    worker?.terminate();
+    worker=null;
+  }
   function dispatch(){
     if(active||!pending)return;
     const request=pending;
-    pending=null;active=true;
+    pending=null;
+    active=true;
+    let settled=false, timer;
     function done(error,pixels){
-      active=false;
+      if(settled)return;
+      settled=true;
+      clearTimeout(timer);
       if(pixels){
         frameCache.set(request.key,pixels);
         if(frameCache.size>8)frameCache.delete(frameCache.keys().next().value);
       }
-      request.finish(error,pixels);
-      dispatch();
+      active=false;
+      try{request.finish(error,pixels);}finally{dispatch();}
+    }
+    function fallback(){
+      clearTimeout(timer);
+      releaseWorker();
+      setTimeout(()=>{
+        let pixels;
+        try{pixels=consoleModel.frame(request.config);}
+        catch(error){done(error.message);return;}
+        done(null,pixels);
+      },0);
     }
     try{
       if(!worker)worker=new Worker('./js/console-render-worker.js');
-      worker.onmessage=({data})=>done(data.error,data.pixels);
-      worker.onerror=()=>{worker.terminate();worker=null;fallback();};
+      worker.onmessage=({data})=>{
+        if(data.id===request.key)done(data.error,data.pixels);
+      };
+      worker.onerror=event=>{event.preventDefault();fallback();};
+      worker.onmessageerror=fallback;
+      timer=setTimeout(fallback,4500);
       worker.postMessage({id:request.key,config:request.config});
     }catch{fallback();}
-    function fallback(){
-      setTimeout(()=>{
-        try{done(null,consoleModel.frame(request.config));}
-        catch(error){done(error.message);}
-      },0);
-    }
   }
   function frame(config,key,finish){
-    if(frameCache.has(key)){finish(null,frameCache.get(key));return;}
-    pending={config,key,finish};dispatch();
+    if(frameCache.has(key)){queueMicrotask(()=>finish(null,frameCache.get(key)));return;}
+    pending={config,key,finish};
+    dispatch();
   }
-
-  return {frame};
+  function pair(before,after,current,finish){
+    frame(before,JSON.stringify(before),(error,first)=>{
+      if(!current())return;
+      if(error){finish(error);return;}
+      frame(after,JSON.stringify(after),(nextError,second)=>{
+        if(current())finish(nextError,[first,second]);
+      });
+    });
+  }
+  return {pair};
 })();
