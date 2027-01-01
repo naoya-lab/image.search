@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f5f7f8"><title>2026年版 画像診断ガイドライン早引き</title>
+<link rel="stylesheet" href="./ct-assist/styles.css">
+<style>
+.gl-regions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.gl-regions button{min-height:44px}.gl-result{padding:14px;border:1px solid #c6d8e9;border-radius:10px;background:#f3f7fc;margin:10px 0}.gl-result a{display:inline-block;min-height:44px;align-content:center}.gl-form{display:grid;gap:8px}.gl-form input,.gl-form select{width:100%;box-sizing:border-box;min-width:0;font-size:16px}.gl-result h3{margin:0 0 6px;overflow-wrap:anywhere}.gl-meta{font-size:14px;color:#425971}
+</style></head><body><main class="shell">
+<header class="top"><div class="brand"><div class="logo">CT</div><div><div class="brand-name">Imaging Assist · CT</div><div class="brand-sub">公式資料の早引き</div></div></div></header>
+<p><a href="./guidelines.html">← 年度選択へ</a> · <a href="./index.html">ホーム</a></p>
+<section class="card"><h1>画像診断ガイドライン 2026</h1><p>領域や疾患名で学会の公式Web版を探します。BQ・CQ・FQと標準撮像法を掲載しています。推奨内容はリンク先の原文で確認してください。</p>
+<div class="gl-form"><label for="glSearch">疾患・略語を検索</label><input id="glSearch" type="search" placeholder="例：脳梗塞、くも膜下出血、HCC">
+<label for="glRegion">領域</label><select id="glRegion"><option value="">すべての領域</option></select></div>
+<div id="glChips" class="gl-regions" aria-label="領域を選択"></div>
+<p><a href="https://jrs-gl.radiology.jp/articles/" target="_blank" rel="noopener noreferrer">学会公式一覧 ↗</a></p></section>
+<section class="card"><h2>該当項目</h2><p id="glCount" role="status"></p><div id="glResults"></div></section>
+</main><script src="./ct-assist/guideline-2026.js"></script><script>
+'use strict';
+const q=document.querySelector('#glSearch'),select=document.querySelector('#glRegion'),chips=document.querySelector('#glChips'),results=document.querySelector('#glResults'),count=document.querySelector('#glCount');
+const norm=s=>String(s).normalize('NFKC').toLowerCase().replace(/[\s・]/g,'');
+for(const region of [...new Set(gl2026.map(e=>e.region))]){
+ const option=document.createElement('option');option.value=region;option.textContent=region;select.append(option);
+ const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=region;
+ b.addEventListener('click',()=>{select.value=select.value===region?'':region;render()});chips.append(b);
+}
+function render(){
+ const query=norm(q.value.trim()),region=select.value;results.replaceChildren();
+ for(const b of chips.children)b.setAttribute('aria-pressed',String(b.textContent===region));
+ const matches=gl2026.filter(e=>(!region||e.region===region)&&(!query||norm([e.title,e.region,e.aliases,e.type].join(' ')).includes(query)));
+ count.textContent=matches.length+'件';
+ for(const e of matches){
+  const card=document.createElement('article');card.className='gl-result';
+  const title=document.createElement('h3');title.textContent=e.title;
+  const meta=document.createElement('p');meta.className='gl-meta';meta.textContent=e.region+' · '+e.type;
+  const link=document.createElement('a');link.href=e.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='公式Web版を開く ↗';
+  card.append(title,meta,link);results.append(card);
+ }
+ if(!matches.length){const p=document.createElement('p');p.textContent='一致する項目がありません。別の病名や略語で検索してください。';results.append(p)}
+}
+q.addEventListener('input',render);select.addEventListener('change',render);render();
+</script></body></html>
