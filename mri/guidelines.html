@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f3f6fb"><title>MRIガイドライン早引き | MRI Assist</title>
+<link rel="stylesheet" href="./styles/workflow.css"><link rel="stylesheet" href="./styles/assist.css">
+<style>
+.mg-filter{display:grid;gap:10px}.mg-filter input,.mg-filter select{font-size:16px;min-height:44px;width:100%;box-sizing:border-box}.mg-cats{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.mg-cats button,.mg-more{min-height:44px;padding:8px 14px;border:1px solid #b5c9df;border-radius:10px;background:#f0f5fc;color:#173d64;font:inherit}.mg-cats button[aria-pressed=true]{background:#174d83;color:white}.mg-result{border:1px solid #c4d5e6;background:#f2f6fc;border-radius:12px;padding:14px;margin:12px 0;overflow-wrap:anywhere}.mg-result h3{margin:0 0 6px;font-size:17px}.mg-result p{margin:5px 0;font-size:14px;color:#425971}.mg-result a{display:inline-flex;min-height:44px;align-items:center}.mg-note{font-size:14px;line-height:1.65}
+</style></head><body class="workflow"><main class="shell">
+<header class="top"><div class="brand"><div class="logo">MR</div><div><b>Imaging Assist · MRI</b><small>MRIガイドライン早引き</small></div></div></header>
+<nav class="app-nav"><a href="./index.html#home">← MRI Assist ホーム</a></nav>
+<section class="card"><h1>MRIガイドライン早引き</h1>
+<p>部位・疾患・撮像法から公式資料を探します。画像診断全般の資料と MRI 固有の指針を区別して表示します。</p>
+<div class="mg-filter"><label for="mgQuery">キーワード</label><input id="mgQuery" type="search" placeholder="例：肝臓、PDFF、脳梗塞、植込み機器">
+<label for="mgCategory">資料の種類</label><select id="mgCategory"><option value="">すべての種類</option></select>
+<label for="mgRegion">部位</label><select id="mgRegion"><option value="">すべての部位</option></select>
+<label for="mgYear">年度</label><select id="mgYear"><option value="">すべての年度</option></select></div>
+<div class="mg-cats" id="mgCats" aria-label="資料の種類を選択"></div>
+<p class="mg-note">撮像条件や安全性は装置・機器・施設の条件によって異なります。リンク先の最新版と施設手順を確認してください。ACR は米国の認証・安全資料です。</p></section>
+<section class="card"><h2>該当資料</h2><p id="mgCount" role="status"></p><div id="mgResults"></div><button class="mg-more" id="mgMore" type="button" hidden>さらに表示</button></section>
+</main><script src="./data/guideline-index.js"></script><script src="./js/guidelines.js"></script></body></html>
