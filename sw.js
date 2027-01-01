@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME='imaging-assist-pages-v7-ct';
+const CACHE_NAME='imaging-assist-pages-v8-ct';
 const PREFIX='imaging-assist-pages-';
 const root=new URL(self.registration.scope);
 const shell=new URL('index.html',root).href;
