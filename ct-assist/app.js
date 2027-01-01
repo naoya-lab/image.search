@@ -104,7 +104,7 @@
     try{const saved=JSON.parse(localStorage.getItem(FACILITY_PROTOCOL_KEY)||'[]');if(Array.isArray(saved))facilityProtocols=saved.filter(p=>p&&typeof p.id==='string'&&typeof p.name==='string'&&typeof p.region==='string'&&Array.isArray(p.terms)&&p.phases&&typeof p.phases==='object')}catch{document.querySelector('#facilitySaveStatus').textContent='保存済みの施設プロトコルを読み込めませんでした。'}
     const exportFacilityProtocolsButton=document.querySelector('#exportFacilityProtocols'), importFacilityProtocolsButton=document.querySelector('#importFacilityProtocols'), facilityBackupFile=document.querySelector('#facilityBackupFile'), facilityBackupStatus=document.querySelector('#facilityBackupStatus');
     exportFacilityProtocolsButton.addEventListener('click',()=>{
-      const backup={format:'imaging-assist-facility-protocols',version:1,exportedAt:new Date().toISOString(),protocols:facilityProtocols};
+      const backup={format:'imaging-assist-facility-protocols',version:1,exportedAt:new Date().toISOString(),protocols:facilityProtocols.filter(p=>p.modality==='CT')};
       const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'});
       const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='imaging-assist-facility-protocols-backup.json';link.click();
       setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -121,7 +121,7 @@
         if(valid.length!==backup.protocols.length)throw new Error('バックアップ内に読み込めない項目があります。登録内容は変更していません。');
         const identity=p=>p.id||[p.name,p.modality,p.region].join('\u0000');
         const merged=new Map(facilityProtocols.map(p=>[identity(p),p]));
-        valid.forEach(p=>{const key=identity(p);if(!merged.has(key))merged.set(key,p)});
+        valid.filter(p=>p.modality==='CT').forEach(p=>{const key=identity(p);if(!merged.has(key))merged.set(key,p)});
         const before=facilityProtocols.length;facilityProtocols=[...merged.values()];
         if(!saveFacilityProtocols()){facilityProtocols=facilityProtocols.slice(0,before);return}
         renderFacilityProtocols();facilityBackupStatus.textContent=(facilityProtocols.length-before)+'件を復元しました（既存の登録は保持）。';
@@ -131,8 +131,8 @@
     function saveFacilityProtocols(){try{localStorage.setItem(FACILITY_PROTOCOL_KEY,JSON.stringify(facilityProtocols));return true}catch{document.querySelector('#facilitySaveStatus').textContent='ブラウザ保存に失敗しました。空き容量やプライベートブラウズ設定を確認してください。';return false}}
     function renderFacilityProtocols(){
       facilityList.replaceChildren();
-      if(!facilityProtocols.some(p=>p.modality==='CT'||p.modality==='CT/MRI')){const empty=document.createElement('p');empty.className='hint';empty.textContent='施設プロトコルはまだ登録されていません。';facilityList.append(empty);return}
-      facilityProtocols.filter(protocol=>protocol.modality==='CT'||protocol.modality==='CT/MRI').forEach(protocol=>{
+      if(!facilityProtocols.some(p=>p.modality==='CT')){const empty=document.createElement('p');empty.className='hint';empty.textContent='施設プロトコルはまだ登録されていません。';facilityList.append(empty);return}
+      facilityProtocols.filter(protocol=>protocol.modality==='CT').forEach(protocol=>{
         const item=document.createElement('details');item.className='facility-item';
         const title=document.createElement('strong');title.textContent=protocol.name;
         const summary=document.createElement('p');summary.textContent=protocol.modality+' · '+protocol.region+' · 照合語：'+protocol.terms.join('、');
@@ -158,7 +158,7 @@
     function renderFacilityProtocolNameHistory(query=''){
       facilityProtocolNameHistory.replaceChildren();
       const seen=new Set();
-      const saved=[...facilityProtocols].reverse().filter(p=>p.modality==='CT'||p.modality==='CT/MRI').filter(protocol=>{
+      const saved=[...facilityProtocols].reverse().filter(p=>p.modality==='CT').filter(protocol=>{
         const name=protocol.name.trim();
         if(!name||seen.has(name))return false;
         seen.add(name);return true;
@@ -320,7 +320,7 @@
       const text=request.value.trim(); if(!text){request.focus();request.setCustomValidity('依頼文を入力してください');request.reportValidity();request.setCustomValidity('');return}
       const normalized=normalizedText(text), searchText=normalized+' '+acceptedAiTerms.map(normalizedText).join(' ');
       const hits=ctRules.filter(r=>(!region.value||region.value==='全身'||region.value===r.region)&&r.trigger.some(group=>group.every(t=>searchText.includes(normalizedText(t)))));
-      const localMatches=facilityProtocols.filter(p=>(p.modality==='CT/MRI'||p.modality==='CT')&&p.terms.some(term=>searchText.includes(normalizedText(term))));
+      const localMatches=facilityProtocols.filter(p=>p.modality==='CT'&&p.terms.some(term=>searchText.includes(normalizedText(term))));
       const terms=[...new Set(hits.flatMap(r=>r.terms.filter(t=>searchText.includes(normalizedText(t)))))];
       let conditions=[], protocols=[], checks=[];
       hits.forEach(r=>{conditions.push(...r.conditions);protocols.push(...r.protocols);checks.push(...r.checks)});
