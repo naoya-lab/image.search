@@ -172,18 +172,47 @@
       img.addEventListener('error',()=>{slot.textContent='画像を読み込めませんでした。出典文献を開いてください。';delete slot.dataset.loaded},{once:true});
       img.src=slot.dataset.imageUrl;slot.append(img);
     },true);
+    const facilityRegions=['頭部','頭頸部','胸部','心臓・大血管','腹部・骨盤','泌尿器','産婦人科','乳房','脊椎','骨・関節','四肢','小児','全身','その他'];
+    const facilityRegionFilter=document.querySelector('#facilityRegionFilter'),facilityListSearch=document.querySelector('#facilityListSearch');
+    for(const label of ['すべて',...facilityRegions,'複数領域']){const o=document.createElement('option');o.value=label;o.textContent=label;facilityRegionFilter.append(o)}
+    facilityRegionFilter.addEventListener('change',()=>renderFacilityProtocols());
+    facilityListSearch.addEventListener('input',()=>renderFacilityProtocols());
+    function protocolRegions(region){
+      const s=String(region||'').normalize('NFKC').replace(/頚/g,'頸');
+      if(/全身|全体/.test(s))return ['全身'];
+      const tags=[];
+      const rules=[['頭部',/頭部|頭蓋|脳/],['頭頸部',/頸部|頭頸|頸椎|咽頭|副鼻腔/],['胸部',/胸部|肺|縦隔/],['心臓・大血管',/心臓|冠動脈|大動脈|心血管/],['腹部・骨盤',/腹部|骨盤|肝|胆|膵|消化管/],['泌尿器',/腎|尿路|膀胱|前立腺/],['産婦人科',/子宮|卵巣|婦人|産科/],['乳房',/乳房|乳腺/],['脊椎',/脊椎|脊髄|腰椎|胸椎/],['骨・関節',/骨・関節|関節|骨軟部/],['四肢',/四肢|下肢|上肢|大腿|下腿/],['小児',/小児|乳児/]];
+      for(const [tag,re] of rules)if(re.test(s))tags.push(tag);
+      if(/[〜～~]/.test(s)&&/頸部/.test(s)&&/骨盤|腹部/.test(s)&&!tags.includes('胸部'))tags.push('胸部');
+      return tags.length?tags:['その他'];
+    }
     function renderFacilityProtocols(){
       facilityList.replaceChildren();
       if(!facilityProtocols.some(p=>p.modality==='CT')){const empty=document.createElement('p');empty.className='hint';empty.textContent='施設プロトコルはまだ登録されていません。';facilityList.append(empty);return}
-      facilityProtocols.filter(protocol=>protocol.modality==='CT').forEach(protocol=>{
+      const filter=facilityRegionFilter.value, query=normalizedText(facilityListSearch.value.trim());
+      const groups=new Map();
+      const visible=facilityProtocols.filter(p=>p.modality==='CT').map(p=>[p,protocolRegions(p.region)]).filter(([p,tags])=>
+        (filter==='すべて'||(filter==='複数領域'?tags.length>1:tags.includes(filter)))&&
+        (!query||normalizedText([p.name,p.region,...p.terms].join(' ')).includes(query)));
+      if(!visible.length){const empty=document.createElement('p');empty.className='hint';empty.textContent='条件に一致する施設プロトコルはありません。';facilityList.append(empty);return}
+      for(const [protocol,tags] of visible){
+        const group=filter!=='すべて'&&filter!=='複数領域'?filter:tags.length>1?'複数領域':tags[0];
+        if(!groups.has(group))groups.set(group,[]);groups.get(group).push(protocol);
+      }
+      for(const group of [...facilityRegions,'複数領域']){
+        const records=groups.get(group);if(!records)continue;
+        const section=document.createElement('details');section.className='facility-region-group';section.open=filter!=='すべて'||!!query;
+        const label=document.createElement('summary');label.textContent=group+'（'+records.length+'件）';section.append(label);facilityList.append(section);
+        records.forEach(protocol=>{
         const item=document.createElement('details');item.className='facility-item';
         const title=document.createElement('strong');title.textContent=protocol.name;
         const summary=document.createElement('p');summary.textContent=protocol.modality+' · '+protocol.region+' · 照合語：'+protocol.terms.join('、');
         const phases=document.createElement('p');phases.className='phase-summary';phases.textContent='動脈相 '+phaseLabel(protocol.phases.arterial)+' / 門脈相 '+phaseLabel(protocol.phases.portal)+' / 平衡相 '+phaseLabel(protocol.phases.equilibrium)+' / 静脈相 '+phaseLabel(protocol.phases.venous);
         const edit=document.createElement('button');edit.type='button';edit.className='secondary';edit.textContent='編集';edit.addEventListener('click',()=>editFacilityProtocol(protocol.id));
         const remove=document.createElement('button');remove.type='button';remove.className='secondary';remove.textContent='削除';remove.addEventListener('click',()=>{if(!confirm('「'+protocol.name+'」をこのブラウザから削除しますか？'))return;facilityProtocols=facilityProtocols.filter(p=>p.id!==protocol.id);if(saveFacilityProtocols()){renderFacilityProtocols();document.querySelector('#facilitySaveStatus').textContent='削除しました。'}});
-        const heading=document.createElement('summary');heading.append(title);item.append(heading,summary,phases);const refs=document.createElement('div');refs.innerHTML=referenceImageMarkup(protocol);item.append(refs,edit,remove);facilityList.append(item);
-      });
+        const heading=document.createElement('summary');heading.append(title);item.append(heading,summary,phases);const refs=document.createElement('div');refs.innerHTML=referenceImageMarkup(protocol);item.append(refs,edit,remove);section.append(item);
+        });
+      }
     }
     function resetFacilityForm(){facilityForm.reset();CtLocalImages.reset();editingFacilityProtocolId=null;closeFacilityProtocolNameHistory();document.querySelector('#saveFacilityProtocol').textContent='施設プロトコルを保存'}
     function editFacilityProtocol(id){
