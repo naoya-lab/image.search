@@ -41,12 +41,23 @@ function render(){
  if(region){
   const first=gl2021.starts[chapter(region)][1],link=document.createElement('a');link.href=pdfLink(region,first);link.target='_blank';link.rel='noopener noreferrer';link.textContent=region+'の章を開く ↗';results.append(link);
  }
+ // One card and one link per PDF destination, even when several questions share a page.
+ const destinations=new Map();
  for(const e of matches){
-  const card=document.createElement('article');card.className='gl-result';
-  const title=document.createElement('h3');title.textContent=e.label;
-  const meta=document.createElement('p');meta.className='gl-meta';meta.textContent=e.region+' · '+e.id+' · 冊子 '+e.page+'頁';
-  const link=document.createElement('a');link.href=pdfLink(e.region,e.page);link.target='_blank';link.rel='noopener noreferrer';link.textContent='公式PDFの該当ページを開く ↗';
-  card.append(title,meta,link);results.append(card);
+  const url=pdfLink(e.region,e.page);
+  if(!destinations.has(url))destinations.set(url,[]);
+  destinations.get(url).push(e);
+ }
+ count.textContent=destinations.size+'か所（'+matches.length+'項目）';
+ for(const [url,entries] of destinations){
+  const e=entries[0],card=document.createElement('article');card.className='gl-result';
+  for(const item of entries){
+   const title=document.createElement('h3');title.textContent=item.label;
+   const meta=document.createElement('p');meta.className='gl-meta';meta.textContent=item.region+' · '+item.id+' · 冊子 '+item.page+'頁';
+   card.append(title,meta);
+  }
+  const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='公式PDFの該当ページを開く ↗';
+  card.append(link);results.append(card);
  }
  if(!matches.length){const p=document.createElement('p');p.textContent='一致する項目がありません。別の病名や略語で検索するか、学会索引PDFを確認してください。';results.append(p)}
 }
