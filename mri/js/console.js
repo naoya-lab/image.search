@@ -5,7 +5,7 @@ const consoleTabs = consoleElement('console-tabs');
 const consoleList = consoleElement('console-list');
 const consoleDetail = consoleElement('console-detail');
 const consoleItems = consoleElement('console-items');
-const consoleNavigation = {group:0,item:-1,scroll:0};
+const consoleNavigation = {group:1,item:-1,scroll:0};
 let stopConsoleFigure;
 
 function consoleNode(parent,tag,text){
@@ -22,7 +22,7 @@ for(const name of Object.keys(mriModels.sequenceNotes))consoleSeries.add(new Opt
 const aliases={wrap:'oversampling no phase wrap 折り返し 折返し',nex:'NEX average 平均 加算',b:'ADC DWI 拡散',r:'ARC SENSE parallel g-factor 並列',bw:'BW bandwidth 受信帯域',phaseFov:'FOV 位相視野',voxel:'voxel ボクセル',te:'echo time エコー時間',tr:'repetition time 繰り返し時間'};
 const itemHref=(group,item)=>'./console.html#group-'+group+'/item-'+item;
 const normalizeConsole=value=>value.normalize('NFKC').toLowerCase();
-const allConsoleItems=consoleCatalog.flatMap(([,names],group)=>names.map((name,item)=>({group,item,name})));
+const allConsoleItems=consoleCatalog.flatMap(([,names],group)=>group===0?[]:names.map((name,item)=>({group,item,name})));
 function applicable(related,series){
   if(!series)return true;
   if(related==='b')return series==='DWI';
@@ -69,12 +69,15 @@ function consoleRoute(){
     return;
   }
   const match=/^#group-(\d+)(?:\/item-(\d+))?$/.exec(location.hash);
-  const group=match&&consoleCatalog[match[1]] ? Number(match[1]) : 0;
+  // Keep existing group IDs for bookmarks; the exam list is no longer a tab.
+  if(match && Number(match[1])===0) history.replaceState(null,'','#group-1');
+  const group=match&&Number(match[1])>0&&consoleCatalog[match[1]] ? Number(match[1]) : 1;
   const names=consoleCatalog[group][1];
-  const item=match&&names[match[2]] ? Number(match[2]) : -1;
+  const item=match&&Number(match[1])>0&&names[match[2]] ? Number(match[2]) : -1;
   const returning=item<0&&consoleNavigation.item>=0&&(group===consoleNavigation.group||group===consoleNavigation.returnGroup);
   consoleTabs.replaceChildren();
   consoleCatalog.forEach(([name],index)=>{
+    if(index===0)return;
     const tab=consoleNode(consoleTabs,'a',name);
     tab.href='#group-'+index;
     if(index===group)tab.setAttribute('aria-current','page');
