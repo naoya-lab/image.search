@@ -41,3 +41,8 @@ button,.chip,.keyword-term,.keyword-row{min-height:44px}
  .app-tabs{gap:6px}.app-tab{flex:1;padding:8px;font-size:14px}
  .ct-home,.card{padding:14px}.ct-home-grid{grid-template-columns:1fr}
 }
+
+/* Clinical reference figures load only when opened. */
+.clinical-reference{margin:12px 0;padding:12px;border:1px solid #c6d8e9;border-radius:10px;background:#f3f7fc;min-width:0}
+.clinical-reference summary{cursor:pointer;min-height:44px;display:list-item;align-content:center;font-weight:600;color:#173c64}
+.reference-image-slot img{display:block;max-width:100%;height:auto;max-height:70vh;object-fit:contain;margin:8px auto}
