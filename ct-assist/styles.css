@@ -48,3 +48,5 @@ button,.chip,.keyword-term,.keyword-row{min-height:44px}
 .reference-image-slot img{display:block;max-width:100%;height:auto;max-height:70vh;object-fit:contain;margin:8px auto}
 
 .ct-image-section{margin:16px 0;border:1px solid #c6d8e9;border-radius:10px;min-width:0;padding:12px}.ct-image-editor{padding:12px;margin:12px 0;background:#f2f6fb;border:1px solid #c6d8e9;border-radius:10px;min-width:0}.ct-image-editor label{display:block;margin:8px 0}.ct-image-editor input:not([hidden]){width:100%;box-sizing:border-box}.ct-image-editor button{margin:4px}.ct-image-preview:not([hidden]){display:block;max-width:100%;max-height:240px;object-fit:contain;margin:10px auto}.ct-image-preview[hidden]{display:none}
+
+.facility-filters{margin:16px 0;display:grid;gap:6px}.facility-filters input,.facility-filters select{min-width:0;width:100%;box-sizing:border-box}.facility-region-group{border:1px solid #c6d8e9;border-radius:12px;padding:12px;margin:12px 0;background:#f4f8fc}.facility-region-group>summary{cursor:pointer;font-weight:700;min-height:44px;align-content:center;color:#173c64}
