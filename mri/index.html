@@ -93,6 +93,7 @@
 <script src="./data/term-data.js"></script>
 <script src="./js/figures.js"></script>
 <script src="./js/sequence-name.js"></script>
+<script src="./js/term-panel.js"></script>
 <script src="./js/workflow.js"></script>
 <script src="./data/console-catalog.js"></script>
 <script src="./data/console-data.js"></script>
@@ -104,5 +105,21 @@
 <script src="./js/data-audit.js"></script>
 <script src="./app-release.js"></script>
 <script src="./js/pwa-ui.js"></script>
+<script>
+document.addEventListener('click', event => {
+  const link = event.target.closest('a[href*="learning.html#term/"]');
+  if (!link || !link.closest('#settingsPanel, #results') ||
+      event.defaultPrevented || event.button !== 0 || event.metaKey ||
+      event.ctrlKey || event.shiftKey || event.altKey) return;
+  const url = new URL(link.href, location.href);
+  if (url.origin !== location.origin || !url.hash.startsWith('#term/')) return;
+  let name;
+  try { name = decodeURIComponent(url.hash.slice(6)); } catch { return; }
+  const key = mriTerms.resolve(name);
+  if (!key) return;
+  event.preventDefault();
+  mriTermPanel.open(key);
+});
+</script>
 </body>
 </html>
