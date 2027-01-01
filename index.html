@@ -115,7 +115,7 @@
           <form id="facilityProtocolForm">
             <label for="facilityProtocolName">プロトコル名 <span class="hint">タップすると登録済み候補を表示</span></label><input id="facilityProtocolName" required maxlength="100" placeholder="例：腹部造影CT（施設標準）" autocomplete="off" aria-haspopup="listbox" aria-expanded="false" aria-controls="facilityProtocolNameHistory"><div id="facilityProtocolNameHistory" class="protocol-name-history" role="listbox" aria-label="登録済みプロトコル名" hidden></div><p class="hint">候補を選ぶと既存設定を読み込みます。新規登録は新しい名前を入力してください。</p>
             <div class="form-grid">
-              <div><label for="facilityProtocolModality">検査種</label><select id="facilityProtocolModality"><option value="CT">CT</option><option value="CT/MRI" hidden>CT・MRI共通（既存登録）</option></select></div>
+              <div><label for="facilityProtocolModality">検査種</label><select id="facilityProtocolModality"><option value="CT">CT</option></select></div>
               <div><label for="facilityProtocolRegion">体の部位</label><input id="facilityProtocolRegion" required maxlength="60" list="facilityRegionOptions" placeholder="例：腹部、頭部、胸部"><datalist id="facilityRegionOptions"><option value="頭部"><option value="頸部"><option value="胸部"><option value="腹部"><option value="骨盤"><option value="腹部・骨盤"><option value="脊椎"><option value="四肢"><option value="全身"></datalist></div>
             </div>
             <label for="facilityProtocolTerms">照合する用語（1行に1つ）</label><textarea id="facilityProtocolTerms" required maxlength="2000" rows="3" placeholder="例：腹痛&#10;肝腫瘤&#10;腹部造影"></textarea>
