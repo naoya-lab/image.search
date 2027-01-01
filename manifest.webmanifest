@@ -1,7 +1,7 @@
 {
   "name": "Imaging Assist · CT",
   "short_name": "CT Assist",
-  "start_url": "./",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#087f83",
