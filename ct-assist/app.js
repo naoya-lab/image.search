@@ -121,14 +121,46 @@
         if(valid.length!==backup.protocols.length)throw new Error('バックアップ内に読み込めない項目があります。登録内容は変更していません。');
         const identity=p=>p.id||[p.name,p.modality,p.region].join('\u0000');
         const merged=new Map(facilityProtocols.map(p=>[identity(p),p]));
-        valid.filter(p=>p.modality==='CT').forEach(p=>{const key=identity(p);if(!merged.has(key))merged.set(key,p)});
+        valid.filter(p=>p.modality==='CT').forEach(p=>{
+          const key=identity(p),old=merged.get(key);
+          if(!old){merged.set(key,p);return}
+          const images=[...(Array.isArray(old.referenceImages)?old.referenceImages:[])];
+          for(const ref of Array.isArray(p.referenceImages)?p.referenceImages:[]){
+            if(ref&&typeof ref.url==='string'&&!images.some(r=>r&&r.url===ref.url&&r.imageUrl===ref.imageUrl))images.push(ref);
+          }
+          merged.set(key,{...old,name:normalizeCtName(old.name),...(images.length?{referenceImages:images}:{})});
+        });
         const before=facilityProtocols.length;facilityProtocols=[...merged.values()];
         if(!saveFacilityProtocols()){facilityProtocols=facilityProtocols.slice(0,before);return}
-        renderFacilityProtocols();facilityBackupStatus.textContent=(facilityProtocols.length-before)+'件を復元しました（既存の登録は保持）。';
+        renderFacilityProtocols();facilityBackupStatus.textContent=(facilityProtocols.length-before)+'件を追加し、同じIDの参考画像を統合しました（既存の登録を保持）。';
       }catch(error){facilityBackupStatus.textContent=error.message||'バックアップを読み込めませんでした。'}
     });
     function phaseLabel(value){return value==='yes'?'あり':value==='no'?'なし':'未設定'}
     function saveFacilityProtocols(){try{localStorage.setItem(FACILITY_PROTOCOL_KEY,JSON.stringify(facilityProtocols));return true}catch{document.querySelector('#facilitySaveStatus').textContent='ブラウザ保存に失敗しました。空き容量やプライベートブラウズ設定を確認してください。';return false}}
+    function normalizeCtName(name){return name.replace(/単純/g,'P').replace(/造影/g,'CE')}
+    function safeImageUrl(value){
+      if(typeof value!=='string')return '';
+      try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password?u.href:''}catch{return ''}
+    }
+    function referenceImageMarkup(protocol){
+      const refs=Array.isArray(protocol.referenceImages)?protocol.referenceImages:[];
+      return refs.filter(r=>r&&safeImageUrl(r.url)).map(r=>{
+        const image=safeImageUrl(r.imageUrl),source=safeImageUrl(r.url);
+        return '<details class="clinical-reference"><summary>臨床参考画像：'+escapeHtml(String(r.title||'参考画像'))+'</summary><p>'+escapeHtml(String(r.description||''))+'</p>'+
+          (image?'<div class="reference-image-slot" data-image-url="'+escapeHtml(image)+'"></div>':'')+
+          '<p><a href="'+escapeHtml(source)+'" target="_blank" rel="noopener noreferrer">出典文献を開く</a></p><p class="hint">画像は外部の文献サイトから読み込みます。施設の撮影条件とは異なる場合があります。</p></details>';
+      }).join('');
+    }
+    document.addEventListener('toggle',event=>{
+      const details=event.target;
+      if(!details.matches?.('details.clinical-reference')||!details.open)return;
+      const slot=details.querySelector('.reference-image-slot');
+      if(!slot||slot.dataset.loaded)return;
+      slot.dataset.loaded='yes';
+      const img=document.createElement('img');img.alt='文献の臨床参考画像';img.referrerPolicy='no-referrer';
+      img.addEventListener('error',()=>{slot.textContent='画像を読み込めませんでした。出典文献を開いてください。';delete slot.dataset.loaded},{once:true});
+      img.src=slot.dataset.imageUrl;slot.append(img);
+    },true);
     function renderFacilityProtocols(){
       facilityList.replaceChildren();
       if(!facilityProtocols.some(p=>p.modality==='CT')){const empty=document.createElement('p');empty.className='hint';empty.textContent='施設プロトコルはまだ登録されていません。';facilityList.append(empty);return}
@@ -139,7 +171,7 @@
         const phases=document.createElement('p');phases.className='phase-summary';phases.textContent='動脈相 '+phaseLabel(protocol.phases.arterial)+' / 門脈相 '+phaseLabel(protocol.phases.portal)+' / 平衡相 '+phaseLabel(protocol.phases.equilibrium)+' / 静脈相 '+phaseLabel(protocol.phases.venous);
         const edit=document.createElement('button');edit.type='button';edit.className='secondary';edit.textContent='編集';edit.addEventListener('click',()=>editFacilityProtocol(protocol.id));
         const remove=document.createElement('button');remove.type='button';remove.className='secondary';remove.textContent='削除';remove.addEventListener('click',()=>{if(!confirm('「'+protocol.name+'」をこのブラウザから削除しますか？'))return;facilityProtocols=facilityProtocols.filter(p=>p.id!==protocol.id);if(saveFacilityProtocols()){renderFacilityProtocols();document.querySelector('#facilitySaveStatus').textContent='削除しました。'}});
-        const heading=document.createElement('summary');heading.append(title);item.append(heading,summary,phases,edit,remove);facilityList.append(item);
+        const heading=document.createElement('summary');heading.append(title);item.append(heading,summary,phases);const refs=document.createElement('div');refs.innerHTML=referenceImageMarkup(protocol);item.append(refs,edit,remove);facilityList.append(item);
       });
     }
     function resetFacilityForm(){facilityForm.reset();editingFacilityProtocolId=null;closeFacilityProtocolNameHistory();document.querySelector('#saveFacilityProtocol').textContent='施設プロトコルを保存'}
@@ -194,7 +226,7 @@
       const terms=[...new Set(document.querySelector('#facilityProtocolTerms').value.split(/[\n,、，]/).map(term=>term.trim()).filter(Boolean))];
       if(!name||!regionName||!terms.length){document.querySelector('#facilitySaveStatus').textContent='プロトコル名・部位・照合語を入力してください。';return}
       if(terms.some(term=>term.length>80)){document.querySelector('#facilitySaveStatus').textContent='照合語は1語80文字以内で入力してください。';return}
-      const record={id:editingFacilityProtocolId||((globalThis.crypto&&crypto.randomUUID)?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2)),name,modality:document.querySelector('#facilityProtocolModality').value,region:regionName,terms,phases:{arterial:document.querySelector('#phaseArterial').value,portal:document.querySelector('#phasePortal').value,equilibrium:document.querySelector('#phaseEquilibrium').value,venous:document.querySelector('#phaseVenous').value}};
+      const record={...(facilityProtocols.find(p=>p.id===editingFacilityProtocolId)||{}),id:editingFacilityProtocolId||((globalThis.crypto&&crypto.randomUUID)?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2)),name:normalizeCtName(name),modality:document.querySelector('#facilityProtocolModality').value,region:regionName,terms,phases:{arterial:document.querySelector('#phaseArterial').value,portal:document.querySelector('#phasePortal').value,equilibrium:document.querySelector('#phaseEquilibrium').value,venous:document.querySelector('#phaseVenous').value}};
       if(editingFacilityProtocolId)facilityProtocols=facilityProtocols.map(p=>p.id===editingFacilityProtocolId?record:p);else facilityProtocols.push(record);
       if(saveFacilityProtocols()){renderFacilityProtocols();resetFacilityForm();document.querySelector('#facilitySaveStatus').textContent='このブラウザに保存しました。施設の承認済み手順と照合してください。';analyzeIfReady()}
     });
@@ -336,7 +368,7 @@
         ${scopeNotes.length?`<div class="empty">${scopeNotes.map(escapeHtml).join('<br>')}</div>`:''}
         <div class="section"><h3>病態・症状の確認候補</h3>${conditions.length?conditions.map(x=>`<div class="match"><div class="match-top"><span class="match-title">${escapeHtml(x[0])}</span><span class="tag">検討候補</span></div><p>${escapeHtml(x[1])}</p></div>`).join(''):'<div class="empty">候補を自動表示できません。依頼医へ目的・症状を確認してください。</div>'}</div>
         <div class="section"><h3>撮影の要否・プロトコル候補</h3>${protocols.length?protocols.map(x=>`<div class="match protocol"><div class="match-top"><span class="match-title">${escapeHtml(x[0])}</span><span class="tag">${escapeHtml(x[2])} · 要照合</span></div><p>${escapeHtml(x[1])}</p></div>`).join(''):'<div class="empty">この試作の登録範囲に候補がありません。検査種・部位・目的を依頼医に確認してください。</div>'}</div>
-        <div class="section"><h3>施設登録プロトコル</h3>${localMatches.length?localMatches.map(p=>`<div class="match protocol"><div class="match-top"><span class="match-title">${escapeHtml(p.name)}</span><span class="tag">${escapeHtml(p.modality)} · 施設登録</span></div><p>部位：${escapeHtml(p.region)}</p><p>照合語：${p.terms.map(escapeHtml).join('、')}</p><p>動脈相：${phaseLabel(p.phases.arterial)} · 門脈相：${phaseLabel(p.phases.portal)} · 平衡相：${phaseLabel(p.phases.equilibrium)} · 静脈相：${phaseLabel(p.phases.venous)}</p><p>このブラウザに登録された内容です。実施前に最新の施設承認手順と照合してください。</p></div>`).join(''):'<div class="empty">依頼文または確認済みAI用語に一致する施設登録プロトコルはありません。</div>'}</div>
+        <div class="section"><h3>施設登録プロトコル</h3>${localMatches.length?localMatches.map(p=>`<div class="match protocol"><div class="match-top"><span class="match-title">${escapeHtml(p.name)}</span><span class="tag">${escapeHtml(p.modality)} · 施設登録</span></div><p>部位：${escapeHtml(p.region)}</p><p>照合語：${p.terms.map(escapeHtml).join('、')}</p><p>動脈相：${phaseLabel(p.phases.arterial)} · 門脈相：${phaseLabel(p.phases.portal)} · 平衡相：${phaseLabel(p.phases.equilibrium)} · 静脈相：${phaseLabel(p.phases.venous)}</p><p>このブラウザに登録された内容です。実施前に最新の施設承認手順と照合してください。</p>${referenceImageMarkup(p)}</div>`).join(''):'<div class="empty">依頼文または確認済みAI用語に一致する施設登録プロトコルはありません。</div>'}</div>
         <div class="section"><h3>実施前に確認</h3><ul class="checklist">${(checks.length?checks:['依頼目的と撮影部位・範囲','施設内の承認済みプロトコル','必要な禁忌・造影関連情報']).map(x=>`<li>${escapeHtml(x)}</li>`).join('')}</ul></div>
         <div class="section"><h3>根拠・参考資料（日本医学放射線学会 画像診断ガイドライン）</h3>${sources.length?sources.map(s=>`<div class="match"><a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(s.title)}</a><p>最終確認日：${escapeHtml(s.updated)} · 詳細・適用条件は原文を確認</p></div>`).join(''):'<div class="empty">この候補に対する個別の撮像ルールは登録していません。</div>'}<p><a href="${guidelineSearch}" target="_blank" rel="noopener noreferrer">${escapeHtml(searchTerm)}に関するガイドラインを検索</a></p></div>
         <div class="warning"><b>参考表示です。</b>所見や依頼文だけで検査を確定しないでください。依頼医・放射線科医に確認し、施設内の承認済みプロトコルを優先してください。</div>`;
