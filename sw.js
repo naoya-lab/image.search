@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME='imaging-assist-pages-v6-ct';
+const CACHE_NAME='imaging-assist-pages-v7-ct';
 const PREFIX='imaging-assist-pages-';
 const root=new URL(self.registration.scope);
 const shell=new URL('index.html',root).href;
@@ -27,7 +27,7 @@ self.addEventListener('fetch',event=>{
   event.respondWith((async()=>{
     const cache=await caches.open(CACHE_NAME);
     try{
-      const response=await fetch(request,{cache:'no-store'});
+      const response=await fetch(key===shell?shell:request,{cache:'no-store'});
       if(response.ok)await cache.put(key,response.clone());
       return response;
     }catch{return (await cache.match(key))||Response.error();}
