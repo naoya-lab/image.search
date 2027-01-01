@@ -126,6 +126,12 @@
               <div><label for="phaseEquilibrium">平衡相</label><select id="phaseEquilibrium"><option value="unset">未設定</option><option value="yes">あり</option><option value="no">なし</option></select></div>
               <div><label for="phaseVenous">静脈相</label><select id="phaseVenous"><option value="unset">未設定</option><option value="yes">あり</option><option value="no">なし</option></select></div>
             </div>
+            <fieldset class="ct-image-section">
+              <legend>参考画像（任意）</legend>
+              <p class="hint">匿名化済み画像を端末から選択、またはカメラで撮影できます。画像はこのブラウザ内に保存されます。患者名などが画像に写っていないことを確認してください。</p>
+              <div id="ctImageEditors"></div>
+              <button class="secondary" id="addCtImage" type="button">＋ 参考画像を追加</button>
+            </fieldset>
             <div class="scan-actions"><button class="primary" id="saveFacilityProtocol" type="submit">施設プロトコルを保存</button><button class="secondary" id="cancelFacilityEdit" type="button">入力をクリア</button><span id="facilitySaveStatus" class="scan-note" role="status"></span></div>
           </form>
           <p class="hint">登録内容はこのブラウザに自動保存され、ページを再読み込みしても残ります。別の端末・ブラウザへ移す場合や、保存領域の消失に備える場合はバックアップを保存してください。</p>
@@ -149,6 +155,7 @@
 
 
 <script src="./ct-assist/data.js"></script>
+<script src="./ct-assist/local-images.js"></script>
 <script src="./ct-assist/app.js"></script>
 </body>
 </html>
