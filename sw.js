@@ -1,9 +1,9 @@
 'use strict';
-const CACHE_NAME='imaging-assist-pages-v13-gl2021-home';
+const CACHE_NAME='imaging-assist-pages-v14-guideline-years';
 const PREFIX='imaging-assist-pages-';
 const root=new URL(self.registration.scope);
 const shell=new URL('index.html',root).href;
-const assets=['ct-assist/styles.css','ct-assist/data.js','ct-assist/app.js','ct-assist/local-images.js','ct-assist/guideline-2021.js','guideline-2021.html','manifest.webmanifest'].map(path=>new URL(path,root).href);
+const assets=['ct-assist/styles.css','ct-assist/data.js','ct-assist/app.js','ct-assist/local-images.js','ct-assist/guideline-2021.js','guideline-2021.html','guidelines.html','guideline-2026.html','ct-assist/guideline-2026.js','manifest.webmanifest'].map(path=>new URL(path,root).href);
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
     const cache=await caches.open(CACHE_NAME);
