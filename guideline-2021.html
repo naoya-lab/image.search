@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ja"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f5f7f8"><title>2021年版 画像診断ガイドライン早引き</title>
+<link rel="stylesheet" href="./ct-assist/styles.css">
+<style>
+.gl-regions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.gl-regions button{min-height:44px}.gl-result{padding:14px;border:1px solid #c6d8e9;border-radius:10px;background:#f3f7fc;margin:10px 0}.gl-result a{display:inline-block;min-height:44px;align-content:center}.gl-form{display:grid;gap:8px}.gl-form input,.gl-form select{width:100%;box-sizing:border-box;min-width:0}.gl-result h3{margin:0 0 6px}.gl-meta{font-size:14px;color:#425971}
+</style></head><body><main class="shell">
+<header class="top"><div class="brand"><div class="logo">CT</div><div><div class="brand-name">Imaging Assist · CT</div><div class="brand-sub">公式資料の早引き</div></div></div></header>
+<p><a href="./index.html">← CT Assist ホームへ</a></p>
+<section class="card"><h1>画像診断ガイドライン 2021</h1>
+<p>領域や疾患名で、学会公開PDFの該当ページを探します。2021年版の索引であり、最新の推奨を自動判定する機能ではありません。</p>
+<div class="gl-form"><label for="glSearch">疾患・略語を検索</label><input id="glSearch" type="search" placeholder="例：脳梗塞、肺癌、HCC">
+<label for="glRegion">領域</label><select id="glRegion"><option value="">すべての領域</option></select></div>
+<div id="glChips" class="gl-regions" aria-label="領域を選択"></div>
+<p><a href="https://www.radiology.jp/content/files/gl2021/gl_2021_cover.pdf" target="_blank" rel="noopener noreferrer">目次PDF ↗</a> · <a href="https://www.radiology.jp/content/files/gl2021/gl_2021_index.pdf" target="_blank" rel="noopener noreferrer">学会索引PDF ↗</a> · <a href="https://www.radiology.jp/guideline/diagnostic_imaging_guideline.html" target="_blank" rel="noopener noreferrer">学会公式一覧・Web版 ↗</a></p>
+</section>
+<section class="card"><h2>該当項目</h2><p id="glCount" role="status"></p><div id="glResults"></div></section>
+</main>
+<script src="./ct-assist/guideline-2021.js"></script>
+<script>
+'use strict';
+const q=document.querySelector('#glSearch'),select=document.querySelector('#glRegion'),chips=document.querySelector('#glChips'),results=document.querySelector('#glResults'),count=document.querySelector('#glCount');
+const base='https://www.radiology.jp/content/files/gl2021/';
+const norm=s=>String(s).normalize('NFKC').toLowerCase().replace(/[\s・]/g,'');
+const chapter=name=>gl2021.starts.findIndex(s=>s[0]===name);
+function pdfLink(region,page){
+ const i=chapter(region),first=gl2021.starts[i][1];
+ return base+'gl_2021_'+String(i+1).padStart(2,'0')+'.pdf#page='+(page-first+2);
+}
+for(const [region,first] of gl2021.starts){
+ const option=document.createElement('option');option.value=region;option.textContent=region;select.append(option);
+ const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=region;
+ b.addEventListener('click',()=>{select.value=select.value===region?'':region;render()});chips.append(b);
+}
+function render(){
+ const query=norm(q.value.trim()),region=select.value;results.replaceChildren();
+ for(const b of chips.children)b.setAttribute('aria-pressed',String(b.textContent===region));
+ const matches=gl2021.entries.filter(e=>(!region||e.region===region)&&(!query||norm([e.label,e.id,e.region,e.aliases].join(' ')).includes(query)));
+ count.textContent=matches.length+'件';
+ if(region){
+  const first=gl2021.starts[chapter(region)][1],link=document.createElement('a');link.href=pdfLink(region,first);link.target='_blank';link.rel='noopener noreferrer';link.textContent=region+'の章を開く ↗';results.append(link);
+ }
+ for(const e of matches){
+  const card=document.createElement('article');card.className='gl-result';
+  const title=document.createElement('h3');title.textContent=e.label;
+  const meta=document.createElement('p');meta.className='gl-meta';meta.textContent=e.region+' · '+e.id+' · 冊子 '+e.page+'頁';
+  const link=document.createElement('a');link.href=pdfLink(e.region,e.page);link.target='_blank';link.rel='noopener noreferrer';link.textContent='公式PDFの該当ページを開く ↗';
+  card.append(title,meta,link);results.append(card);
+ }
+ if(!matches.length){const p=document.createElement('p');p.textContent='一致する項目がありません。別の病名や略語で検索するか、学会索引PDFを確認してください。';results.append(p)}
+}
+q.addEventListener('input',render);select.addEventListener('change',render);render();
+</script></body></html>
