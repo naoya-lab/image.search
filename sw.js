@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME='imaging-assist-pages-v12-gl2021-regions';
+const CACHE_NAME='imaging-assist-pages-v13-gl2021-home';
 const PREFIX='imaging-assist-pages-';
 const root=new URL(self.registration.scope);
 const shell=new URL('index.html',root).href;
