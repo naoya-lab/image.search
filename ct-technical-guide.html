@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f5f7f8"><title>CT技術ガイドライン早引き | CT Assist</title>
+<link rel="stylesheet" href="./ct-assist/styles.css">
+<style>
+.ctg-form{display:grid;gap:8px}.ctg-form input,.ctg-form select{width:100%;min-width:0;box-sizing:border-box;font-size:16px;min-height:44px}.ctg-card{border:1px solid #c6d8e9;background:#f3f7fc;border-radius:12px;padding:14px;margin:12px 0;overflow-wrap:anywhere}.ctg-card h3{margin:0 0 6px}.ctg-card p{margin:6px 0}.ctg-card a{display:inline-flex;align-items:center;min-height:44px}.ctg-meta{font-size:14px;color:#425971}.ctg-note{border-left:4px solid #d38a19;padding:10px;background:#fff6e3}
+</style></head><body><main class="shell">
+<header class="top"><div class="brand"><div class="logo">CT</div><div><div class="brand-name">Imaging Assist · CT</div><div class="brand-sub">CT技術資料の早引き</div></div></div></header>
+<p><a href="./guidelines.html">← ガイドライン選択へ</a> · <a href="./index.html">ホーム</a></p>
+<section class="card"><h1>CT技術ガイドライン早引き</h1>
+<p>撮影技術、画質、線量、造影などの資料を探します。索引は資料名と章の分類に基づきます。</p>
+<div class="ctg-form">
+<label for="ctgQuery">キーワード</label><input id="ctgQuery" type="search" placeholder="例：冠動脈、NPS、造影、DRL">
+<label for="ctgCategory">分野</label><select id="ctgCategory"><option value="">すべて</option></select>
+<label for="ctgSource">資料・年度</label><select id="ctgSource"><option value="">すべての資料</option></select>
+</div>
+<p class="ctg-note">JSCTの本文は学会の案内に従い、閲覧にパスワードが必要です。DRLは線量限度ではなく、線量の最適化に用いる参考値です。</p>
+</section>
+<section class="card"><h2>資料を探す</h2><p id="ctgCount" role="status"></p><div id="ctgResults"></div></section>
+</main><script src="./ct-assist/ct-technical-data.js"></script><script>
+'use strict';
+const query=document.querySelector('#ctgQuery'),category=document.querySelector('#ctgCategory'),source=document.querySelector('#ctgSource'),results=document.querySelector('#ctgResults'),count=document.querySelector('#ctgCount');
+const norm=s=>String(s).normalize('NFKC').toLowerCase().replace(/[\s・]/g,'');
+for(const name of new Set(ctTechnicalSources.map(e=>e.category))){const o=document.createElement('option');o.value=name;o.textContent=name;category.append(o)}
+for(const name of new Set(ctTechnicalSources.map(e=>e.source+'｜'+e.year))){const o=document.createElement('option');o.value=name;o.textContent=name;source.append(o)}
+function render(){
+ const q=norm(query.value);results.replaceChildren();
+ const matches=ctTechnicalSources.filter(e=>(!category.value||e.category===category.value)&&(!source.value||e.source+'｜'+e.year===source.value)&&(!q||norm([e.title,e.terms,e.category,e.source,e.year].join(' ')).includes(q)));
+ count.textContent=matches.length+'件';
+ for(const e of matches){
+  const card=document.createElement('article');card.className='ctg-card';
+  const title=document.createElement('h3');title.textContent=e.title;
+  const meta=document.createElement('p');meta.className='ctg-meta';meta.textContent=e.source+' · '+e.year+' · '+e.category;
+  const access=document.createElement('p');access.className='ctg-meta';access.textContent=e.access;
+  const link=document.createElement('a');link.href=e.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='公式資料を開く ↗';
+  card.append(title,meta,access,link);
+  if(e.index){const a=document.createElement('a');a.href=e.index;a.target='_blank';a.rel='noopener noreferrer';a.textContent='学会の閲覧案内 ↗';card.append(a)}
+  results.append(card);
+ }
+ if(!matches.length){const p=document.createElement('p');p.textContent='一致する資料がありません。別の語句や分野をお試しください。';results.append(p)}
+}
+query.addEventListener('input',render);category.addEventListener('change',render);source.addEventListener('change',render);render();
+</script></body></html>
