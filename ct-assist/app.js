@@ -100,25 +100,30 @@
     window.addEventListener('hashchange',showRoute);
     const FACILITY_PROTOCOL_KEY='imaging-assist-facility-protocols-v1';
     const facilityForm=document.querySelector('#facilityProtocolForm'), facilityList=document.querySelector('#facilityProtocolList');
+    CtLocalImages.init();
     let facilityProtocols=[], editingFacilityProtocolId=null;
     try{const saved=JSON.parse(localStorage.getItem(FACILITY_PROTOCOL_KEY)||'[]');if(Array.isArray(saved))facilityProtocols=saved.filter(p=>p&&typeof p.id==='string'&&typeof p.name==='string'&&typeof p.region==='string'&&Array.isArray(p.terms)&&p.phases&&typeof p.phases==='object')}catch{document.querySelector('#facilitySaveStatus').textContent='保存済みの施設プロトコルを読み込めませんでした。'}
     const exportFacilityProtocolsButton=document.querySelector('#exportFacilityProtocols'), importFacilityProtocolsButton=document.querySelector('#importFacilityProtocols'), facilityBackupFile=document.querySelector('#facilityBackupFile'), facilityBackupStatus=document.querySelector('#facilityBackupStatus');
-    exportFacilityProtocolsButton.addEventListener('click',()=>{
+    exportFacilityProtocolsButton.addEventListener('click',async()=>{
+      try{
       const backup={format:'imaging-assist-facility-protocols',version:1,exportedAt:new Date().toISOString(),protocols:facilityProtocols.filter(p=>p.modality==='CT')};
+      backup.localImages=await CtLocalImages.pack(backup.protocols);
       const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'});
       const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='imaging-assist-facility-protocols-backup.json';link.click();
       setTimeout(()=>URL.revokeObjectURL(url),1000);
-      facilityBackupStatus.textContent='バックアップファイルを作成しました。ファイルアプリ等で保存先を確認してください。';
+      facilityBackupStatus.textContent='画像を含むバックアップを作成しました。';
+      }catch(error){facilityBackupStatus.textContent=error.message||'バックアップに失敗しました。'}
     });
     importFacilityProtocolsButton.addEventListener('click',()=>facilityBackupFile.click());
     facilityBackupFile.addEventListener('change',async event=>{
       const file=event.target.files?.[0];event.target.value='';if(!file)return;
-      if(file.size>1024*1024){facilityBackupStatus.textContent='バックアップは1 MB以下のJSONファイルを選択してください。';return}
+      if(file.size>50*1024*1024){facilityBackupStatus.textContent='バックアップは50 MB以下のJSONファイルを選択してください。';return}
       try{
         const backup=JSON.parse(await file.text());
         if(backup?.format!=='imaging-assist-facility-protocols'||backup?.version!==1||!Array.isArray(backup.protocols))throw new Error('このアプリのバックアップ形式ではありません。');
         const valid=backup.protocols.filter(p=>p&&typeof p.name==='string'&&typeof p.modality==='string'&&typeof p.region==='string'&&Array.isArray(p.terms)&&p.terms.every(t=>typeof t==='string')&&p.phases&&['arterial','portal','equilibrium','venous'].every(k=>['unset','yes','no'].includes(p.phases[k])));
         if(valid.length!==backup.protocols.length)throw new Error('バックアップ内に読み込めない項目があります。登録内容は変更していません。');
+        await CtLocalImages.restore(backup.localImages);
         const identity=p=>p.id||[p.name,p.modality,p.region].join('\u0000');
         const merged=new Map(facilityProtocols.map(p=>[identity(p),p]));
         valid.filter(p=>p.modality==='CT').forEach(p=>{
@@ -126,7 +131,7 @@
           if(!old){merged.set(key,p);return}
           const images=[...(Array.isArray(old.referenceImages)?old.referenceImages:[])];
           for(const ref of Array.isArray(p.referenceImages)?p.referenceImages:[]){
-            if(ref&&typeof ref.url==='string'&&!images.some(r=>r&&r.url===ref.url&&r.imageUrl===ref.imageUrl))images.push(ref);
+            if(ref&&typeof ref==='object'&&!images.some(r=>r&&(ref.localImageId?r.localImageId===ref.localImageId:r.url===ref.url&&r.imageUrl===ref.imageUrl)))images.push(ref);
           }
           merged.set(key,{...old,name:normalizeCtName(old.name),...(images.length?{referenceImages:images}:{})});
         });
@@ -136,7 +141,12 @@
       }catch(error){facilityBackupStatus.textContent=error.message||'バックアップを読み込めませんでした。'}
     });
     function phaseLabel(value){return value==='yes'?'あり':value==='no'?'なし':'未設定'}
-    function saveFacilityProtocols(){try{localStorage.setItem(FACILITY_PROTOCOL_KEY,JSON.stringify(facilityProtocols));return true}catch{document.querySelector('#facilitySaveStatus').textContent='ブラウザ保存に失敗しました。空き容量やプライベートブラウズ設定を確認してください。';return false}}
+    function saveFacilityProtocols(){try{
+      let previous=[];try{const raw=JSON.parse(localStorage.getItem(FACILITY_PROTOCOL_KEY)||'[]');if(Array.isArray(raw))previous=raw}catch{}
+      localStorage.setItem(FACILITY_PROTOCOL_KEY,JSON.stringify(facilityProtocols));
+      CtLocalImages.cleanup(previous,facilityProtocols).catch(()=>{});
+      return true
+    }catch{document.querySelector('#facilitySaveStatus').textContent='ブラウザ保存に失敗しました。空き容量やプライベートブラウズ設定を確認してください。';return false}}
     function normalizeCtName(name){return name.replace(/単純/g,'P').replace(/造影/g,'CE')}
     function safeImageUrl(value){
       if(typeof value!=='string')return '';
@@ -144,11 +154,11 @@
     }
     function referenceImageMarkup(protocol){
       const refs=Array.isArray(protocol.referenceImages)?protocol.referenceImages:[];
-      return refs.filter(r=>r&&safeImageUrl(r.url)).map(r=>{
+      return refs.filter(r=>r&&(r.localImageId||safeImageUrl(r.url)||safeImageUrl(r.imageUrl))).map(r=>{
         const image=safeImageUrl(r.imageUrl),source=safeImageUrl(r.url);
         return '<details class="clinical-reference"><summary>臨床参考画像：'+escapeHtml(String(r.title||'参考画像'))+'</summary><p>'+escapeHtml(String(r.description||''))+'</p>'+
-          (image?'<div class="reference-image-slot" data-image-url="'+escapeHtml(image)+'"></div>':'')+
-          '<p><a href="'+escapeHtml(source)+'" target="_blank" rel="noopener noreferrer">出典文献を開く</a></p><p class="hint">画像は外部の文献サイトから読み込みます。施設の撮影条件とは異なる場合があります。</p></details>';
+          (r.localImageId?'<div class="reference-image-slot" data-local-image="'+escapeHtml(String(r.localImageId))+'"></div>':image?'<div class="reference-image-slot" data-image-url="'+escapeHtml(image)+'"></div>':'')+
+          (source?'<p><a href="'+escapeHtml(source)+'" target="_blank" rel="noopener noreferrer">出典文献を開く</a></p>':'')+'<p class="hint">参考画像は施設の撮影条件と異なる場合があります。</p></details>';
       }).join('');
     }
     document.addEventListener('toggle',event=>{
@@ -157,6 +167,7 @@
       const slot=details.querySelector('.reference-image-slot');
       if(!slot||slot.dataset.loaded)return;
       slot.dataset.loaded='yes';
+      if(slot.dataset.localImage){CtLocalImages.show(slot);return}
       const img=document.createElement('img');img.alt='文献の臨床参考画像';img.referrerPolicy='no-referrer';
       img.addEventListener('error',()=>{slot.textContent='画像を読み込めませんでした。出典文献を開いてください。';delete slot.dataset.loaded},{once:true});
       img.src=slot.dataset.imageUrl;slot.append(img);
@@ -174,10 +185,10 @@
         const heading=document.createElement('summary');heading.append(title);item.append(heading,summary,phases);const refs=document.createElement('div');refs.innerHTML=referenceImageMarkup(protocol);item.append(refs,edit,remove);facilityList.append(item);
       });
     }
-    function resetFacilityForm(){facilityForm.reset();editingFacilityProtocolId=null;closeFacilityProtocolNameHistory();document.querySelector('#saveFacilityProtocol').textContent='施設プロトコルを保存'}
+    function resetFacilityForm(){facilityForm.reset();CtLocalImages.reset();editingFacilityProtocolId=null;closeFacilityProtocolNameHistory();document.querySelector('#saveFacilityProtocol').textContent='施設プロトコルを保存'}
     function editFacilityProtocol(id){
       const p=facilityProtocols.find(item=>item.id===id);if(!p)return;
-      editingFacilityProtocolId=id;closeFacilityProtocolNameHistory();document.querySelector('#facilityProtocolName').value=p.name;document.querySelector('#facilityProtocolModality').value=p.modality;document.querySelector('#facilityProtocolRegion').value=p.region;document.querySelector('#facilityProtocolTerms').value=p.terms.join('\n');
+      editingFacilityProtocolId=id;CtLocalImages.reset(p.referenceImages);closeFacilityProtocolNameHistory();document.querySelector('#facilityProtocolName').value=p.name;document.querySelector('#facilityProtocolModality').value=p.modality;document.querySelector('#facilityProtocolRegion').value=p.region;document.querySelector('#facilityProtocolTerms').value=p.terms.join('\n');
       document.querySelector('#phaseArterial').value=p.phases.arterial||'unset';document.querySelector('#phasePortal').value=p.phases.portal||'unset';document.querySelector('#phaseEquilibrium').value=p.phases.equilibrium||'unset';document.querySelector('#phaseVenous').value=p.phases.venous||'unset';
       document.querySelector('#saveFacilityProtocol').textContent='変更を保存';document.querySelector('#facilitySettings').open=true;facilityForm.scrollIntoView({behavior:'smooth',block:'center'});
     }
@@ -220,13 +231,18 @@
       const saved=[...facilityProtocols].reverse().find(protocol=>protocol.name.trim()===selectedName);
       if(saved)editFacilityProtocol(saved.id);
     });
-    facilityForm.addEventListener('submit',event=>{
+    let savingFacility=false;
+    facilityForm.addEventListener('submit',async event=>{
       event.preventDefault();
       const name=document.querySelector('#facilityProtocolName').value.trim(),regionName=document.querySelector('#facilityProtocolRegion').value.trim();
       const terms=[...new Set(document.querySelector('#facilityProtocolTerms').value.split(/[\n,、，]/).map(term=>term.trim()).filter(Boolean))];
       if(!name||!regionName||!terms.length){document.querySelector('#facilitySaveStatus').textContent='プロトコル名・部位・照合語を入力してください。';return}
       if(terms.some(term=>term.length>80)){document.querySelector('#facilitySaveStatus').textContent='照合語は1語80文字以内で入力してください。';return}
-      const record={...(facilityProtocols.find(p=>p.id===editingFacilityProtocolId)||{}),id:editingFacilityProtocolId||((globalThis.crypto&&crypto.randomUUID)?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2)),name:normalizeCtName(name),modality:document.querySelector('#facilityProtocolModality').value,region:regionName,terms,phases:{arterial:document.querySelector('#phaseArterial').value,portal:document.querySelector('#phasePortal').value,equilibrium:document.querySelector('#phaseEquilibrium').value,venous:document.querySelector('#phaseVenous').value}};
+      if(savingFacility)return;
+      savingFacility=true;
+      let referenceImages;
+      try{referenceImages=await CtLocalImages.save()}catch(error){document.querySelector('#facilitySaveStatus').textContent=error.message||'画像を保存できませんでした。';return}finally{savingFacility=false}
+      const record={...(facilityProtocols.find(p=>p.id===editingFacilityProtocolId)||{}),referenceImages,id:editingFacilityProtocolId||((globalThis.crypto&&crypto.randomUUID)?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2)),name:normalizeCtName(name),modality:document.querySelector('#facilityProtocolModality').value,region:regionName,terms,phases:{arterial:document.querySelector('#phaseArterial').value,portal:document.querySelector('#phasePortal').value,equilibrium:document.querySelector('#phaseEquilibrium').value,venous:document.querySelector('#phaseVenous').value}};
       if(editingFacilityProtocolId)facilityProtocols=facilityProtocols.map(p=>p.id===editingFacilityProtocolId?record:p);else facilityProtocols.push(record);
       if(saveFacilityProtocols()){renderFacilityProtocols();resetFacilityForm();document.querySelector('#facilitySaveStatus').textContent='このブラウザに保存しました。施設の承認済み手順と照合してください。';analyzeIfReady()}
     });
