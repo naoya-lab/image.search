@@ -70,7 +70,7 @@
     document.querySelector('#takePhoto').addEventListener('click',()=>{if(!video.videoWidth){setScanStatus('カメラ映像の準備中です。少し待ってからもう一度押してください。',true);return}const canvas=document.createElement('canvas');canvas.width=video.videoWidth;canvas.height=video.videoHeight;canvas.getContext('2d').drawImage(video,0,0);stopCamera();canvas.toBlob(blob=>{if(blob)transcribeImageWithGemini(blob);else setScanStatus('撮影画像を作成できませんでした。',true)},'image/jpeg',.92)});
     document.querySelector('#chooseImage').addEventListener('click',()=>document.querySelector('#imageFile').click());
     document.querySelector('#imageFile').addEventListener('change',event=>{const file=event.target.files?.[0];if(file){if(!file.type.startsWith('image/'))setScanStatus('画像ファイルを選択してください。',true);else if(file.size>15*1024*1024)setScanStatus('画像は15 MB以下のものを選択してください。',true);else transcribeImageWithGemini(file)}event.target.value=''});
-    document.querySelectorAll('[data-example]').forEach(b=>b.addEventListener('click',()=>{request.value=b.dataset.example;request.focus()}));
+    document.querySelectorAll('[data-example]').forEach(b=>b.addEventListener('click',()=>{request.value=b.dataset.example;request.dispatchEvent(new Event('input',{bubbles:true}));request.focus()}));
     document.querySelector('#saveAiEndpoint').addEventListener('click',()=>{try{const parsed=new URL(aiEndpoint.value.trim());if(!['https:','http:'].includes(parsed.protocol))throw new Error();localStorage.setItem(AI_ENDPOINT_KEY,parsed.href.replace(/\/$/,''));aiEndpoint.value=parsed.href.replace(/\/$/,'');document.querySelector('#aiConfigStatus').textContent='この端末のブラウザに保存しました。';}catch{document.querySelector('#aiConfigStatus').textContent='https:// または http:// から始まるWorker URLを入力してください。'}});
     function normalizedText(value){return value.normalize('NFKC').toLowerCase()}
     const tabs={home:document.querySelector('#homeTab'),request:document.querySelector('#requestTab'),facility:document.querySelector('#facilityTab')};
@@ -385,7 +385,7 @@ function setupUpdateButton(){
         const registration=await navigator.serviceWorker.getRegistration();
         if(registration)await Promise.race([registration.update(),new Promise(resolve=>setTimeout(resolve,7000))]);
       }
-      const url=new URL(location.href);url.searchParams.set('_app_refresh',Date.now().toString());
+      const url=new URL(location.href);if(url.pathname.endsWith('/'))url.pathname+='index.html';url.searchParams.set('_app_refresh',Date.now().toString());
       const response=await fetch(url.href,{cache:'no-store'});
       if(!response.ok)throw Error('HTTP '+response.status);
       location.replace(url.href);
